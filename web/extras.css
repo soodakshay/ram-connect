@@ -1,0 +1,56 @@
+/* The truck's extras: open recalls, the alarm lines and a trailer's tires.
+   Colours come from :root in app.css; nothing here moves. */
+
+/* Folded: after the controls, just above the map. Unfolded: the top of the
+   right-hand column, where a recall is hard to miss. */
+.home-recalls { order: 8; }
+@media (min-width: 640px) {
+  .column > .home-recalls { order: 0; }
+}
+
+.recalls-card {
+  gap: 8px;
+  background: var(--coral-soft);
+  border-color: var(--coral-fill);
+  color: var(--coral-dark);
+}
+
+.recalls-head { display: flex; align-items: center; gap: 8px; }
+.recalls-head .icon { color: var(--coral); flex: none; }
+.recalls-kicker { margin: 0; font-size: 13px; color: var(--coral-mid); }
+
+.recall-list { display: flex; flex-direction: column; gap: 8px; }
+
+.recall {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  color: var(--ink);
+}
+
+.recall-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.recall-summary::-webkit-details-marker { display: none; }
+
+.recall-heading { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.recall-name { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.recall-date { font-size: 12px; color: var(--muted); }
+.recall-dismissed { font-size: 12px; font-style: italic; color: var(--muted); }
+
+.recall-chevron { width: 18px; height: 18px; flex: none; color: var(--muted); transform: rotate(90deg); }
+.recall[open] .recall-chevron { transform: rotate(-90deg); }
+
+.recall-body { display: flex; flex-direction: column; gap: 8px; padding: 0 14px 14px; }
+.recall-text { margin: 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.recall-text strong { color: var(--coral-dark); }
+.recall-numbers { margin: 0; font-size: 12px; color: var(--muted); }
+
+/* The recalls line under the hood stays quiet unless one is open. */
+.recalls-line { font-weight: 400; color: var(--muted); }
+.recalls-line.worried { font-weight: 700; color: var(--coral-mid); }

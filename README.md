@@ -1,0 +1,188 @@
+# ram-remote
+
+A self-hosted web app for a Ram 1500 with Ram Connect. It talks to the same
+Stellantis cloud API as the official Ram app, so you can start the truck,
+lock it, check its tires, review trips and fuel use, and keep a mileage log
+from a browser on your own network.
+
+> **Unofficial.** This project is not affiliated with or endorsed by
+> Stellantis or Ram. The API is not public and can change without notice.
+> Use it at your own risk.
+
+## What it does
+
+- Remote start and stop, lock and unlock, vent, horn and lights, and locate.
+- Live status: doors, fuel, tires, battery, oil, temperatures and warning lights.
+- Trips with places and routes, driving stats, a monthly recap and a mileage log
+  with CSV export.
+- Fuel fill-ups, costs, economy, a next-fill-up estimate and a fuel check.
+- Battery trend, service reminders and forecasts, recalls, and theft/stolen
+  vehicle status.
+- A scheduled warm-up plan (practice mode until it is enabled and an outside
+  temperature is available).
+- Work/personal trip tags with suggestions, plus a work-use and tax-style
+  summary.
+- A PWA with light/dark mode, colour themes, motion and optional command sounds.
+- An optional "ask for the Ram PIN before every command" switch.
+- Single-user, device-cookie authentication. The Ram session and PIN are kept
+  sealed at rest.
+
+## How it works
+
+```
+phone (PWA) --HTTPS--> Tailscale Serve --> ram-remote (Go) --HTTPS--> Stellantis cloud --> truck
+                                             |
+                                         Postgres (or in-memory)
+```
+
+The Go server serves the PWA and a small JSON API. Your Ram password is used
+once to sign in; only the session token is kept, sealed with AES-256-GCM. A
+device cookie authorises the browser that signed in. Postgres keeps devices,
+the sealed session, trips, fuel and battery readings, service reminders and
+settings. Without `RAM_REMOTE_DATABASE_URL`, everything is kept in memory and
+lost on restart.
+
+## Requirements
+
+- A Ram 1500 with an active Ram Connect or Connect Plus subscription.
+- Go 1.25+ for local development, or Docker with Docker Compose v2 for the
+  quick start.
+- Postgres 17 for persistent data (the Docker setup starts one).
+- Tailscale (recommended) if you want to reach it from outside your home.
+- A 4-digit Ram PIN, entered in the app after signing in.
+
+## Quick start with Docker
+
+```sh
+git clone <your-repo-url> ram-remote
+cd ram-remote
+make up
+```
+
+`make up` builds the app, starts Postgres and ram-remote, and writes
+`~/.config/ram-remote/compose.env` (mode 0600) with a random database password
+and sealing key. Open <http://localhost:8080>, sign in with your Ram account,
+and set your PIN. To use another host port:
+
+```sh
+RAM_REMOTE_PORT=8081 make up
+```
+
+Other Docker commands:
+
+```sh
+make reload                     # rebuild and replace only the app container
+make down                       # stop the containers; the database volume stays
+make down DOWN_FLAGS=--volumes  # stop and wipe the saved session and trips
+```
+
+Do not publish port 8080 to the internet. For remote access, put the app behind
+Tailscale and use Tailscale Serve for HTTPS; see `terraform/README.md`.
+
+## Local development
+
+```sh
+make deps    # install the test tooling and tidy modules
+make db      # terminal 1: Postgres on 127.0.0.1:5433
+make run     # terminal 2: the app on 0.0.0.0:8080
+```
+
+`make db` writes `~/.config/ram-remote/dev.env` (mode 0600) with the database
+URL and a fresh sealing key. `make run` loads it. Without a database the app
+runs in memory.
+
+```sh
+make test    # every suite, with coverage
+make cover   # the same, but fails below 99.99% coverage
+make vet     # go vet
+```
+
+## Configuration
+
+Settings come from the environment:
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `RAM_REMOTE_LISTEN` | `0.0.0.0:8080` | Address the server listens on. |
+| `RAM_REMOTE_DATABASE_URL` | empty | Postgres to keep state in. Empty means in-memory. |
+| `RAM_REMOTE_SEALING_KEY` | empty | 32 random bytes in base64; required with a database. |
+| `RAM_REMOTE_MAP_TILE_URL` | OpenStreetMap | Tile server for street maps. |
+| `RAM_REMOTE_MAP_USER_AGENT` | app default | User-Agent sent to the tile server. |
+| `RAM_REMOTE_WARMUP_SENDS` | off | `on`/`true` lets the scheduled warm-up send, not just practise. |
+| `RAM_REMOTE_PORT` | `8080` | Host port used by the Docker Compose setup. |
+
+Never commit the sealing key, database URL, Ram password or PIN. Losing the
+sealing key means signing in again; it cannot be recovered.
+
+## Hosting on a home server
+
+`terraform/` builds an Ubuntu 24.04 VM with VirtualBox, installs Docker,
+Compose and Tailscale, copies the working tree, and runs the app with
+`restart: always`. Tailscale Serve provides HTTPS for the tailnet only; the app
+still speaks plain HTTP on port 8080 inside the VM. See
+[`terraform/README.md`](terraform/README.md) for the full walkthrough,
+redeploy and destroy instructions.
+
+## Security and privacy
+
+- The Ram password is used once and never stored or logged.
+- The Ram session and PIN are sealed with AES-256-GCM using
+  `RAM_REMOTE_SEALING_KEY`.
+- A browser is authorised by an HttpOnly device cookie handed out at sign-in.
+- The VIN, account ID, tokens and PIN are kept out of logs and error messages.
+- The app is single-user and has no public endpoints beyond the PWA and its
+  JSON API.
+- Use Tailscale or another private network. Do not expose the app directly to
+  the internet; it speaks plain HTTP behind the proxy.
+- The Ram API is unofficial. Treat availability and correctness as best effort.
+
+Please do not put a VIN, PIN, token, location or other private data in a public
+issue. Report security problems privately through the repository's security
+advisory feature.
+
+## Project layout
+
+| Path | What lives there |
+| --- | --- |
+| `cmd/ram-remote` | Entrypoint and wiring. |
+| `cmd/devdb` | A local Postgres for development (`make db`). |
+| `internal/config` | Startup settings from the environment. |
+| `internal/uconnect` | Client for the Stellantis API: login, status, commands. |
+| `internal/truck` | Truck actions, trips, activity, battery, fuel, service, stats. |
+| `internal/store` | Devices, sealed session and trips, readings, tags, settings. |
+| `internal/streetmap` | Street maps stitched from OpenStreetMap tiles. |
+| `internal/warmup` | The scheduled warm-up planner and its runner. |
+| `internal/server` | JSON API under `/api/`, and the embedded PWA. |
+| `internal/auth` | Planned tailnet identity and passkey checks (not built). |
+| `web` | The PWA, embedded in the binary. |
+| `deploy` | Dockerfile and Compose file. |
+| `terraform` | Ubuntu VM, Docker, Tailscale and HTTPS hosting. |
+| `scripts` | One-off Python probes against the real API, run by hand. |
+| `docs` | Design notes, the API probe record, and the decision log. |
+
+## Documentation
+
+- [`docs/DEVELOPING.md`](docs/DEVELOPING.md) — architecture, conventions,
+  testing and a feature checklist for newcomers.
+- [`AGENTS.md`](AGENTS.md) — the house style and project rules.
+- [`docs/HANDOFF.md`](docs/HANDOFF.md) — what was built, why, and what is next.
+- [`docs/uconnect-api.md`](docs/uconnect-api.md) — what the Ram API returns.
+- [`terraform/README.md`](terraform/README.md) — hosting on a home server.
+
+## Known limitations
+
+- The Stellantis API is unofficial and may break.
+- Remote climate control is not supported by this truck's API.
+- The scheduled warm-up does not send until it is explicitly enabled and an
+  outside temperature is available.
+- Service-worker installation needs a secure context; use the HTTPS tailnet
+  address, not a plain-HTTP LAN address.
+- Vibration is Android-only. iPhones have no vibration API, and the silent
+  switch mutes the command sounds.
+- Touch ID/Face ID approval is not built.
+- The app is single-user and does not have a multi-vehicle UI.
+
+## License
+
+No license has been chosen yet. Until one is added, the code is all rights
+reserved.

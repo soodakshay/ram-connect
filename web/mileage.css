@@ -1,0 +1,63 @@
+/* The mileage log: work or personal on the journey screen, the Work chip
+   on trip tiles, and the spreadsheet export in Settings (mileage.js). */
+
+.segmented-two { grid-template-columns: repeat(2, 1fr); }
+
+.journey-purpose { display: grid; gap: 10px; padding: 14px 16px; }
+.journey-purpose-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--ink); }
+.mileage-hint { margin: 0; font-size: 13px; font-weight: 500; line-height: 1.4; }
+.mileage-note-label { color: var(--muted); font-weight: 700; }
+.mileage-note-label input { width: 100%; box-sizing: border-box; }
+
+.trip-purpose-chip {
+  align-self: center;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--lavender-soft);
+  color: var(--lavender-ink);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* A guess from the places tagged before; tapping it saves that purpose. */
+.trip-suggest-chip {
+  align-self: center;
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--mint-soft);
+  color: var(--mint-ink);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.trip-suggest-chip:focus-visible { outline: 2px solid var(--mint-ink); outline-offset: 1px; }
+
+/* The work-use summary above the export row. */
+.mileage-work { gap: 6px; }
+.mileage-work-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--ink); }
+.mileage-work-figures { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.mileage-work-figures strong { font-weight: 800; }
+.mileage-work .mileage-hint { margin: 0; }
+
+.settings-icon-mint { background: var(--mint-soft); color: var(--mint-ink); }
+
+.mileage-field { color: var(--muted); }
+.mileage-field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS from zooming into the field */
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--cream-border);
+  border-radius: 14px;
+}
+.mileage-field select:focus { outline: 2px solid var(--coral); outline-offset: 1px; }
+
+.mileage-download { width: 100%; }

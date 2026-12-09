@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ram-remote · cute design mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" rel="stylesheet">
+<style>
+:root{--bg-neutral:#EFECE6;--text-secondary:#6B6A66}
+body{margin:0;padding:24px 16px;background:#F7F5F1;font-family:Nunito,system-ui,sans-serif}
+main{max-width:420px;margin:0 auto}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.dv{background:var(--bg-neutral);border-radius:16px;padding:14px}
+.sc{background:#FFF7EE;border-radius:30px;border:1px solid #F1E4D3;padding:14px;color:#3B2F2A;font-size:12px}
+.cd{background:#fff;border-radius:18px;padding:10px;border:1px solid #F3E8DA}
+.mu{color:#9A8A80;font-size:11px;margin:0}
+.tl{border-radius:16px;padding:10px 4px;text-align:center;font-size:11px;cursor:pointer;user-select:none;border:2px solid transparent}
+.tl i{display:block;font-size:20px;margin-bottom:2px}
+.on{border-color:currentColor!important}
+.sb{width:30px;height:30px;border-radius:50%;background:#fff;border:1px solid #F1E4D3;color:#854F0B;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pl{position:relative;height:58px;border-radius:29px;background:#FAECE7;overflow:hidden;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.pf{opacity:0;transform-box:fill-box}
+.run .pf{animation:puff 1.6s infinite}
+@keyframes puff{0%{opacity:.9;transform:translate(0,0)}100%{opacity:0;transform:translate(-10px,-14px)}}
+.cap{font-size:12px;color:var(--text-secondary);margin:0 0 6px}
+.vb{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:12px;border-radius:99px;padding:6px 12px;cursor:pointer;background:#fff;color:#854F0B;border:1px solid #FAC775}
+.vb.on{background:#FAEEDA}
+</style>
+</head>
+<body>
+<main>
+<h2 class="sr-only">Cute pastel design of the truck control app on phone, folded and unfolded.</h2>
+
+<p class="cap">Folded · outer display</p>
+<div class="dv">
+<div class="sc" style="max-width:250px;margin:0 auto">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <div><p class="mu">Good evening</p><p style="margin:0;font-size:17px;font-weight:500">Ram 1500</p></div>
+    <div style="width:32px;height:32px;border-radius:50%;background:#fff;border:1px solid #F1E4D3;display:flex;align-items:center;justify-content:center;color:#9A8A80"><i class="ti ti-refresh" style="font-size:16px" aria-hidden="true"></i></div>
+  </div>
+  <div style="position:relative;background:#EAF4FB;border-radius:22px;padding:22px 8px 6px;margin-bottom:10px">
+    <span style="position:absolute;top:8px;left:10px;font-size:11px;background:#fff;color:#0C447C;border-radius:99px;padding:2px 8px"><i class="ti ti-snowflake" aria-hidden="true"></i> −8° outside</span>
+    <span style="position:absolute;top:8px;right:10px;width:24px;height:24px;border-radius:50%;background:#fff;color:#185FA5;display:flex;align-items:center;justify-content:center"><i class="ti ti-camera" style="font-size:14px" aria-hidden="true"></i></span>
+    <svg class="trk" viewBox="0 0 200 92" width="100%" style="display:block" aria-hidden="true">
+      <circle cx="40" cy="14" r="2" fill="#fff"/><circle cx="120" cy="8" r="2.5" fill="#fff"/><circle cx="170" cy="20" r="2" fill="#fff"/>
+      <circle class="pf" cx="12" cy="62" r="5" fill="#fff"/><circle class="pf" cx="6" cy="54" r="4" fill="#fff" style="animation-delay:.6s"/>
+      <ellipse cx="102" cy="85" rx="84" ry="4" fill="#D6E6F2"/>
+      <rect x="16" y="42" width="80" height="30" rx="10" fill="#F0997B"/>
+      <rect x="84" y="16" width="58" height="56" rx="16" fill="#F0997B"/>
+      <rect x="128" y="40" width="58" height="32" rx="14" fill="#F0997B"/>
+      <rect x="94" y="24" width="38" height="20" rx="7" fill="#EAF6FF"/>
+      <rect x="20" y="44" width="66" height="6" rx="3" fill="#F5C4B3"/>
+      <circle class="hl" cx="178" cy="52" r="5" fill="#FFF1C9"/>
+      <path d="M166 62 Q172 67 178 62" stroke="#993C1D" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="52" cy="72" r="13" fill="#4A3B35"/><circle cx="52" cy="72" r="5" fill="#F1E4D3"/>
+      <circle cx="156" cy="72" r="13" fill="#4A3B35"/><circle cx="156" cy="72" r="5" fill="#F1E4D3"/>
+    </svg>
+  </div>
+  <p class="mood" style="margin:0 0 2px;font-size:14px;font-weight:500;text-align:center">Locked and cozy</p>
+  <p class="mu" style="text-align:center;margin-bottom:10px"><i class="ti ti-map-pin" aria-hidden="true"></i> Home · 2 min ago</p>
+  <div class="pl" style="margin-bottom:10px">
+    <div class="fl" style="position:absolute;top:0;bottom:0;left:0;width:0;background:#F5C4B3"></div>
+    <div style="position:relative;display:flex;align-items:center;gap:10px;height:100%;padding:0 8px">
+      <div style="width:42px;height:42px;border-radius:50%;background:#D85A30;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-power" style="font-size:20px" aria-hidden="true"></i></div>
+      <div><p class="sl" style="margin:0;font-size:14px;font-weight:500;color:#712B13">Hold to start</p><p class="ss" style="margin:0;font-size:11px;color:#993C1D">Confirms with Touch ID</p></div>
+    </div>
+  </div>
+  <div class="cd" style="background:#FFF3E0;border-color:#FAE3BE;margin-bottom:10px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+      <div><p class="mu" style="color:#854F0B">Cabin</p><p class="vt" style="margin:0;font-size:17px;font-weight:500;color:#633806">Air it out</p></div>
+      <button class="vb" aria-label="Ventilate the cabin"><i class="ti ti-wind" aria-hidden="true"></i>Vent</button>
+    </div>
+    <p class="mu" style="color:#854F0B">Seats and wheel warm up by themselves when it's cold</p>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px">
+    <div class="tl tlk" style="background:#E1F5EE;color:#085041"><i class="ti ti-lock" aria-hidden="true"></i>Lock</div>
+    <div class="tl tun" style="background:#FAECE7;color:#712B13"><i class="ti ti-lock-open" aria-hidden="true"></i>Unlock</div>
+    <div class="tl tli" style="background:#FAEEDA;color:#633806"><i class="ti ti-speakerphone" aria-hidden="true"></i>Honk &amp; flash</div>
+    <div class="tl tho" style="background:#EEEDFE;color:#3C3489"><i class="ti ti-current-location" aria-hidden="true"></i>Locate</div>
+  </div>
+  <div style="display:flex;justify-content:space-around;align-items:center;background:#fff;border-radius:22px;padding:8px;font-size:18px;color:#B4A99F">
+    <span style="background:#FAECE7;color:#D85A30;border-radius:14px;padding:4px 12px"><i class="ti ti-home" aria-hidden="true"></i></span><i class="ti ti-temperature" aria-hidden="true"></i><i class="ti ti-map-2" aria-hidden="true"></i><i class="ti ti-history" aria-hidden="true"></i>
+  </div>
+</div>
+</div>
+
+<p class="cap" style="margin-top:1.25rem">Unfolded · inner display</p>
+<div class="dv">
+<div class="sc" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div><p class="mu">Good evening</p><p style="margin:0;font-size:15px;font-weight:500">Ram 1500</p></div>
+    <div style="background:#EAF4FB;border-radius:18px;padding:12px 4px 4px">
+      <svg class="trk" viewBox="0 0 200 92" width="100%" style="display:block" aria-hidden="true">
+        <circle class="pf" cx="12" cy="62" r="5" fill="#fff"/><circle class="pf" cx="6" cy="54" r="4" fill="#fff" style="animation-delay:.6s"/>
+        <ellipse cx="102" cy="85" rx="84" ry="4" fill="#D6E6F2"/>
+        <rect x="16" y="42" width="80" height="30" rx="10" fill="#F0997B"/>
+        <rect x="84" y="16" width="58" height="56" rx="16" fill="#F0997B"/>
+        <rect x="128" y="40" width="58" height="32" rx="14" fill="#F0997B"/>
+        <rect x="94" y="24" width="38" height="20" rx="7" fill="#EAF6FF"/>
+        <circle class="hl" cx="178" cy="52" r="5" fill="#FFF1C9"/>
+        <path d="M166 62 Q172 67 178 62" stroke="#993C1D" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <circle cx="52" cy="72" r="13" fill="#4A3B35"/><circle cx="52" cy="72" r="5" fill="#F1E4D3"/>
+        <circle cx="156" cy="72" r="13" fill="#4A3B35"/><circle cx="156" cy="72" r="5" fill="#F1E4D3"/>
+      </svg>
+    </div>
+    <p class="mood" style="margin:0;font-size:12px;font-weight:500;text-align:center">Locked and cozy</p>
+    <div class="pl" style="height:50px">
+      <div class="fl" style="position:absolute;top:0;bottom:0;left:0;width:0;background:#F5C4B3"></div>
+      <div style="position:relative;display:flex;align-items:center;gap:8px;height:100%;padding:0 6px">
+        <div style="width:38px;height:38px;border-radius:50%;background:#D85A30;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-power" style="font-size:18px" aria-hidden="true"></i></div>
+        <p class="sl" style="margin:0;font-size:12px;font-weight:500;color:#712B13">Hold to start</p>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
+      <div class="tl tlk" style="background:#E1F5EE;color:#085041"><i class="ti ti-lock" aria-hidden="true"></i>Lock</div>
+      <div class="tl tun" style="background:#FAECE7;color:#712B13"><i class="ti ti-lock-open" aria-hidden="true"></i>Unlock</div>
+      <div class="tl tli" style="background:#FAEEDA;color:#633806"><i class="ti ti-speakerphone" aria-hidden="true"></i>Honk &amp; flash</div>
+      <div class="tl tho" style="background:#EEEDFE;color:#3C3489"><i class="ti ti-current-location" aria-hidden="true"></i>Locate</div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="cd" style="padding:0;overflow:hidden">
+      <svg viewBox="0 0 170 100" width="100%" style="display:block" aria-hidden="true">
+        <rect width="170" height="100" fill="#EEEDFE"/>
+        <path d="M0 26 H170 M0 76 H170 M36 0 V100 M126 0 V100" stroke="#fff" stroke-width="6"/>
+        <path d="M0 54 Q60 44 85 56 T170 48" stroke="#fff" stroke-width="10" fill="none"/>
+        <rect x="46" y="32" width="30" height="16" rx="6" fill="#E1F5EE"/>
+        <rect x="134" y="82" width="30" height="14" rx="6" fill="#E1F5EE"/>
+        <ellipse cx="85" cy="68" rx="9" ry="3" fill="#AFA9EC"/>
+        <path d="M85 38 a11 11 0 0 1 11 11 c0 8 -11 19 -11 19 s-11 -11 -11 -19 a11 11 0 0 1 11 -11z" fill="#D85A30"/>
+        <circle cx="85" cy="49" r="4.5" fill="#fff"/>
+      </svg>
+      <div style="padding:8px 10px;display:flex;justify-content:space-between;align-items:center">
+        <div><p style="margin:0;font-size:12px;font-weight:500">Parked at home</p><p class="mu">2 min ago</p></div>
+        <span style="width:26px;height:26px;border-radius:50%;background:#EEEDFE;color:#3C3489;display:flex;align-items:center;justify-content:center"><i class="ti ti-navigation" style="font-size:14px" aria-hidden="true"></i></span>
+      </div>
+    </div>
+    <div class="cd" style="background:#FFF3E0;border-color:#FAE3BE">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+        <div><p class="mu" style="color:#854F0B">Cabin</p><p class="vt" style="margin:0;font-size:15px;font-weight:500;color:#633806">Air it out</p></div>
+        <button class="vb" aria-label="Ventilate the cabin"><i class="ti ti-wind" aria-hidden="true"></i>Vent</button>
+      </div>
+      <p class="mu" style="color:#854F0B">Seats and wheel warm up by themselves when it's cold</p>
+    </div>
+    <div class="cd">
+      <div style="display:flex;justify-content:space-between"><span class="mu">Fuel</span><span style="font-size:11px">410 km to go</span></div>
+      <div style="height:8px;border-radius:4px;background:#F3E8DA;margin:6px 0 8px"><div style="width:62%;height:100%;border-radius:4px;background:#5DCAA5"></div></div>
+      <div style="display:flex;justify-content:space-between"><span class="mu">Tires</span><span style="font-size:11px;color:#0F6E56">All happy</span></div>
+    </div>
+  </div>
+</div>
+</div>
+</main>
+
+<script>
+const S={run:false,lock:true,vent:false,left:900,iv:null};
+const $=s=>document.querySelectorAll(s);
+const fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+function render(){
+  $('.sl').forEach(e=>e.textContent=S.run?'Purring · '+fmt(S.left):'Hold to start');
+  $('.ss').forEach(e=>e.textContent=S.run?'Hold again to stop':'Confirms with Touch ID');
+  $('.fl').forEach(e=>e.style.width=S.run?'100%':'0%');
+  $('.trk').forEach(e=>e.classList.toggle('run',S.run));
+  $('.mood').forEach(e=>e.textContent=S.run?'Getting comfy':(S.lock?'Locked and cozy':'Unlocked, heads up'));
+  $('.tlk').forEach(e=>e.classList.toggle('on',S.lock));
+  $('.tun').forEach(e=>e.classList.toggle('on',!S.lock));
+  $('.vt').forEach(e=>e.textContent=S.vent?'Airing out':'Air it out');
+  $('.vb').forEach(e=>e.classList.toggle('on',S.vent));
+}
+function setP(p){$('.fl').forEach(e=>e.style.width=(S.run?(1-p):p)*100+'%');}
+$('.pl').forEach(b=>{
+  let raf=null,t0=0;
+  const stop=()=>{if(raf){cancelAnimationFrame(raf);raf=null;render();}};
+  b.addEventListener('pointerdown',e=>{
+    e.preventDefault();t0=performance.now();
+    const step=now=>{const p=Math.min((now-t0)/1000,1);setP(p);
+      if(p<1){raf=requestAnimationFrame(step);}else{raf=null;S.run=!S.run;clearInterval(S.iv);
+        if(S.run){S.left=900;S.iv=setInterval(()=>{S.left--;if(S.left<=0){S.run=false;clearInterval(S.iv);}render();},1000);}render();}};
+    raf=requestAnimationFrame(step);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+});
+$('.tlk').forEach(e=>e.onclick=()=>{S.lock=true;render();});
+$('.tun').forEach(e=>e.onclick=()=>{S.lock=false;render();});
+$('.tli').forEach(e=>e.onclick=()=>{$('.tli').forEach(x=>x.classList.add('on'));$('.hl').forEach(h=>h.setAttribute('fill','#FFD66B'));setTimeout(()=>{$('.tli').forEach(x=>x.classList.remove('on'));$('.hl').forEach(h=>h.setAttribute('fill','#FFF1C9'));},1500);});
+$('.tho').forEach(e=>e.onclick=()=>{$('.tho').forEach(x=>x.classList.add('on'));setTimeout(()=>$('.tho').forEach(x=>x.classList.remove('on')),600);});
+$('.vb').forEach(e=>e.onclick=()=>{if(S.vent)return;S.vent=true;render();setTimeout(()=>{S.vent=false;render();},4000);});
+render();
+</script>
+</body>
+</html>

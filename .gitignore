@@ -1,0 +1,19 @@
+# build output
+/bin/
+
+# test output
+coverage.out
+*.coverprofile
+coverprofile.out
+
+# local secrets and editor junk
+.env
+.DS_Store
+.idea/
+.vscode/
+
+# python venv and cache for scripts/
+.venv/
+__pycache__/
+*.pyc
+*.test

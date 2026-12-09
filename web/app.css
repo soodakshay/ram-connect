@@ -1,0 +1,807 @@
+/* Colours and shapes follow docs/design/cute-mockup.html. */
+/* Every colour is a light/dark pair. Dark follows the phone unless the
+   switch on the home screen picked one (data-theme on <html>). These are
+   the Sunrise theme; the others are in themes.css. The selector also
+   matches Sunrise's card in Settings, so its preview has these colours. */
+:root,
+[data-palette="sunrise"] {
+  color-scheme: light dark;
+  --cream: light-dark(#FFF7EE, #1C1714);
+  --card: light-dark(#FFFFFF, #2A2320);
+  --field: light-dark(#FFFDF9, #231D1A);
+  --cream-border: light-dark(#F1E4D3, #3D332D);
+  --card-border: light-dark(#F3E8DA, #3D332D);
+  --ink: light-dark(#3B2F2A, #F5EBE3);
+  --muted: light-dark(#9A8A80, #A89A90);
+  --coral: light-dark(#D85A30, #E8734A);
+  --coral-dark: light-dark(#712B13, #F6BFA9);
+  --coral-mid: light-dark(#993C1D, #F09A7C);
+  --coral-soft: light-dark(#FAECE7, #3D2620);
+  --coral-fill: light-dark(#F5C4B3, #6A3828);
+  --amber-soft: light-dark(#FAEEDA, #3B2E1C);
+  --amber-ink: light-dark(#633806, #F5D9A8);
+  --amber-mid: light-dark(#854F0B, #E5B977);
+  --amber-card: light-dark(#FFF3E0, #2F2619);
+  --amber-border: light-dark(#FAE3BE, #4A3A22);
+  --amber-line: light-dark(#FAC775, #8A6A35);
+  --mint-soft: light-dark(#E1F5EE, #1B3830);
+  --mint-ink: light-dark(#085041, #A8E5D0);
+  --mint-mid: light-dark(#0F6E56, #7DD3B5);
+  --mint-bar: light-dark(#5DCAA5, #4DB892);
+  --lavender-soft: light-dark(#EEEDFE, #2A2848);
+  --lavender-ink: light-dark(#3C3489, #C9C4FA);
+  --sky: light-dark(#EAF4FB, #1E2A35);
+  --ground: light-dark(#D6E6F2, #2B3A47);
+  --road: light-dark(#FFFFFF, #3A3760);
+  --pin-dot: light-dark(#FFFFFF, #FFF7EE);
+  --pin-shadow: light-dark(rgb(59 47 42 / 0.35), rgb(0 0 0 / 0.6));
+  /* Exhaust: warm grey that shows on the pale sky and on the dark one. */
+  --smoke: light-dark(rgb(128 116 108 / 0.55), rgb(196 186 178 / 0.5));
+  --smoke-dark: light-dark(rgb(74 64 58 / 0.7), rgb(150 140 133 / 0.72));
+  --tile-shadow: light-dark(rgb(59 47 42 / 0.07), rgb(0 0 0 / 0.35));
+  --credit-back: light-dark(rgb(255 255 255 / 0.85), rgb(42 35 32 / 0.85));
+  --toast-back: light-dark(rgb(255 255 255 / 0.94), rgb(46 38 34 / 0.94));
+  --toast-shadow: light-dark(rgb(59 47 42 / 0.22), rgb(0 0 0 / 0.55));
+  --toast-good-edge: light-dark(#5DCAA5, #4DB892);
+  --toast-problem-edge: light-dark(#D85A30, #E8734A);
+  --toast-info-edge: light-dark(#8C84E8, #A9A2F5);
+  /* Chart columns other than the current one: the coral ramp, a step that
+     still clears the card (2:1, checked with the dataviz validator). */
+  --chart-quiet: light-dark(#E8A58C, #8A4A35);
+
+  /* The street map's tiles are drawn for daylight. In dark mode they're
+     inverted, turned back to their own hues and softened. A filter isn't a
+     colour, so it can't be a light-dark() pair; the rules below pick it. */
+  --on-coral: light-dark(#FFFFFF, #FFFFFF);
+  --knob: light-dark(#FFFFFF, #F5EBE3);
+  --knob-shadow: light-dark(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.5));
+  --headlight: light-dark(#FFF1C9, #FFE7A8);
+  --headlight-on: light-dark(#FFD66B, #FFD66B);
+  --snore: light-dark(#8FB3CF, #7C9BB5);
+  /* The hero's sky at night and at dawn or dusk (motion.css). */
+  --night-sky: light-dark(#2E3566, #0B1022);
+  --dusk-sky: light-dark(#F6B48C, #4A2A2A);
+  /* The truck from above on the Tires card: the hero truck's paint, a
+     lighter roof, a deeper bed and dark rubber. */
+  --truck-paint: light-dark(#F0997B, #E28A6C);
+  --truck-roof: light-dark(#F6B59D, #EDA286);
+  --truck-bed: light-dark(#DE7F61, #B9644A);
+  --truck-line: light-dark(#B24E2C, #7A3520);
+  --truck-glass: light-dark(#EAF6FF, #C9DDEC);
+  --tire-rubber: light-dark(#4A3B35, #120E0C);
+  --tire-edge: light-dark(#3A2E29, #6A5A50);
+
+  /* The licence plate is a white plate with blue letters in either theme,
+     since it's a real object; dark mode only dims it a little. */
+  --plate-back: light-dark(#FFFFFF, #E6E4DF);
+  --plate-ink: light-dark(#1D3F8F, #1D3A7E);
+  --plate-edge: light-dark(#5A74B8, #4E66A6);
+  --plate-shine: light-dark(#FFFFFF, #F4F2EE);
+  --plate-shadow: light-dark(#0B1F4A40, #0000004D);
+  /* The drawing's rear bumper, which the plate hangs on (plate.css). */
+  --bumper: light-dark(#C9BFB8, #6E6560);
+  /* The hero's side-view truck. It keeps its daytime paint at night,
+     like a real truck under a streetlight. */
+  --art-paint: light-dark(#F0997B, #F0997B);
+  --art-stripe: light-dark(#F5C4B3, #F5C4B3);
+  --art-glass: light-dark(#EAF6FF, #EAF6FF);
+  --art-smile: light-dark(#993C1D, #993C1D);
+  --art-wheel: light-dark(#4A3B35, #4A3B35);
+  --art-hub: light-dark(#F1E4D3, #F1E4D3);
+  --plate-bracket: light-dark(#4A3F39, #16120F);
+  --plate-bolt: light-dark(#B8B1AA, #8C857F);
+
+  /* Easing for things that settle with a little bounce, and for things
+     that glide in. */
+  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --map-dark-filter: invert(0.9) hue-rotate(180deg) saturate(0.6) brightness(0.95);
+  --map-filter: none;
+
+  /* Each palette's own page texture, hero light and corner shape. The other
+     themes set these beside their colours; Sunrise keeps the plain page and
+     the soft 22px corners the app was drawn with. */
+  --theme-page-pattern: none;
+  --theme-hero-glow: none;
+  --theme-radius: 22px;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; --map-filter: var(--map-dark-filter); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --map-filter: var(--map-dark-filter); }
+}
+
+[hidden] { display: none !important; }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--cream);
+  background-image: var(--theme-page-pattern);
+  color: var(--ink);
+  font-family: Nunito, ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  max-width: 420px;
+  margin: 0 auto;
+  /* Clear the camera and rounded corners on every side, not only the top:
+     unfolded, the phone's camera sits by the top-right corner, where the
+     header's buttons are. */
+  padding:
+    max(24px, calc(env(safe-area-inset-top) + 12px))
+    max(18px, calc(env(safe-area-inset-right) + 12px))
+    max(24px, env(safe-area-inset-bottom))
+    max(18px, calc(env(safe-area-inset-left) + 12px));
+}
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.screen { display: flex; flex-direction: column; gap: 12px; }
+
+h1 { margin: 0; font-size: 26px; font-weight: 700; }
+
+.muted { margin: 0; color: var(--muted); font-size: 14px; }
+.center { text-align: center; }
+
+.hero {
+  background-color: var(--sky);
+  background-image: var(--theme-hero-glow);
+  border-radius: var(--theme-radius);
+  padding: 22px 10px 6px;
+}
+.hero svg { display: block; width: 100%; }
+.ground { fill: var(--ground); }
+/* The drawn truck's parts take the theme's colours (themes.css). */
+.art-paint { fill: var(--art-paint); }
+.art-stripe { fill: var(--art-stripe); }
+.art-glass { fill: var(--art-glass); }
+.art-smile { stroke: var(--art-smile); }
+.art-wheel { fill: var(--art-wheel); }
+.art-hub { fill: var(--art-hub); }
+
+/* Ram's own picture of the truck replaces the drawing once it loads. */
+.truck-photo { display: block; width: 100%; height: auto; }
+.has-photo #truck-art { display: none; }
+.flashing .truck-photo { animation: photo-flash 0.5s step-end 3; }
+@keyframes photo-flash { 50% { filter: brightness(1.2) drop-shadow(0 0 10px var(--headlight-on)); } }
+
+.zz { font-size: 13px; font-weight: 700; fill: var(--snore); animation: drift 2.4s ease-in-out infinite; }
+.zz-late { animation-delay: 1.2s; }
+@keyframes drift {
+  0%, 100% { opacity: 0; transform: translateY(4px); }
+  50% { opacity: 1; transform: translateY(0); }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--theme-radius);
+  padding: 16px;
+}
+
+.card-title { margin: 0; font-size: 17px; font-weight: 700; }
+
+label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--coral-dark); }
+
+input {
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS from zooming into the field */
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--cream-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+input:focus { outline: 2px solid var(--coral); outline-offset: 1px; }
+
+.hint { font-size: 12px; font-weight: 400; color: var(--muted); }
+
+button {
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 99px;
+  min-height: 52px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled { opacity: 0.6; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+
+.primary { background: var(--coral); color: var(--on-coral); border: none; }
+.secondary { background: var(--card); color: var(--coral-dark); border: 1px solid var(--cream-border); }
+
+.notice {
+  margin: 0;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.notice.good { background: var(--mint-soft); color: var(--mint-ink); }
+
+/* Popups stack at the top, above everything, and fade away on their own.
+   The fade is opacity only, so it stays when the phone asks for less
+   motion; the drop and lift are in the motion block below. */
+.toasts {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100% - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--card-border);
+  border-left: 5px solid var(--toast-info-edge);
+  background: var(--toast-back);
+  color: var(--ink);
+  box-shadow: 0 10px 28px var(--toast-shadow);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: toast-fade-in 0.25s ease-out;
+  transition: opacity 0.3s ease-in;
+}
+.toast.leaving { opacity: 0; }
+.toast-good { border-left-color: var(--toast-good-edge); }
+.toast-problem { border-left-color: var(--toast-problem-edge); }
+.toast-icon { flex: none; width: 22px; height: 22px; margin-top: 1px; color: var(--toast-info-edge); }
+.toast-good .toast-icon { color: var(--toast-good-edge); }
+.toast-problem .toast-icon { color: var(--toast-problem-edge); }
+.toast-text { flex: 1; min-width: 0; }
+.toast-title { margin: 0; font-size: 15px; font-weight: 800; }
+.toast-message { margin: 2px 0 0; font-size: 14px; line-height: 1.35; }
+.toast-detail { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+@keyframes toast-fade-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Toast motion, kept next to the toast styles. */
+  .toast { animation: toast-drop 0.45s var(--spring); transition: opacity 0.3s ease-in, transform 0.3s ease-in; }
+  .toast.leaving { transform: translateY(-14px) scale(0.97); }
+  .toast.swiping { transition: none; }
+}
+@keyframes toast-drop {
+  from { opacity: 0; transform: translateY(-24px) scale(0.94); }
+}
+
+.mood { margin: 0; text-align: center; font-size: 17px; font-weight: 700; }
+
+.fineprint { margin: 0; text-align: center; font-size: 12px; color: var(--muted); }
+
+/* Home */
+
+.home-head { display: flex; justify-content: space-between; align-items: center; }
+
+.round {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--cream-border);
+  color: var(--muted);
+}
+.round .icon { width: 18px; height: 18px; }
+.round.spinning .icon { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.round-lavender { background: var(--lavender-soft); color: var(--lavender-ink); border-color: transparent; }
+.round-mint { background: var(--mint-soft); color: var(--mint-ink); border-color: transparent; }
+
+.home-mood { display: flex; flex-direction: column; gap: 2px; }
+
+.headlight { fill: var(--headlight); transition: fill 0.2s; }
+.flashing .headlight { animation: flash 0.5s step-end 3; }
+@keyframes flash { 50% { fill: var(--headlight-on); } }
+
+.puff { opacity: 0; transform-box: fill-box; }
+.running .puff { animation: puff 1.6s infinite; }
+.running .puff-late { animation-delay: 0.6s; }
+@keyframes puff {
+  0% { opacity: 0.9; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(-10px, -14px); }
+}
+
+/* Hold to start: the fill grows over a second while held, then the command goes. */
+.hold {
+  position: relative;
+  overflow: hidden;
+  height: 62px;
+  border: none;
+  border-radius: 31px;
+  background: var(--coral-soft);
+  text-align: left;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--coral-fill);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease-out;
+}
+.hold.holding .hold-fill { transform: scaleX(1); transition: transform 1s linear; }
+.hold.running .hold-fill { transform: scaleX(1); }
+.hold.running.holding .hold-fill { transform: scaleX(0); }
+.hold-body { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 8px; }
+.hold-knob {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--coral);
+  color: var(--on-coral);
+  flex-shrink: 0;
+}
+.hold-label { display: block; font-size: 15px; color: var(--coral-dark); }
+.hold-hint { display: block; font-size: 12px; font-weight: 500; color: var(--coral-mid); }
+
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 74px;
+  border-radius: calc(var(--theme-radius) - 4px);
+  border: 2px solid transparent;
+  font-size: 14px;
+  padding: 10px 4px;
+}
+.tile-lock { background: var(--mint-soft); color: var(--mint-ink); }
+.tile-unlock { background: var(--coral-soft); color: var(--coral-dark); }
+.tile-honk { background: var(--amber-soft); color: var(--amber-ink); }
+.tile-locate { background: var(--lavender-soft); color: var(--lavender-ink); }
+/* `on` marks the truck's state (motion.js pops it when it changes), not a
+   pressed button, so it draws no outline. The doors' state is a chip on the
+   Lock tile, and a running vent gets a dot. */
+.tile-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 2px clamp(6px, 2.2vw, 9px);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--card);
+}
+.tile-state::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.tile-state-locked { color: var(--mint-mid); }
+.tile-state-unlocked { color: var(--amber-ink); background: var(--amber-soft); }
+.tile.working .tile-state { display: none; }
+.pill-button.on::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* Unlock waiting for its second tap: a dashed edge and a stronger fill, so
+   it can't be mistaken for the doors' state. */
+.tile.arming { background: var(--coral-fill); border-color: var(--coral); border-style: dashed; }
+.tile-hint { font-size: 11px; font-weight: 500; opacity: 0.8; text-align: center; }
+
+.working { animation: working 1.2s ease-in-out infinite; }
+@keyframes working { 50% { opacity: 0.55; } }
+
+.map-card { padding: 0; gap: 0; overflow: hidden; }
+.map-art { display: block; width: 100%; }
+.map-ground { fill: var(--lavender-soft); }
+.map-road { stroke: var(--road); }
+.map-park { fill: var(--mint-soft); }
+.map-view { position: relative; }
+.map-photo { display: block; width: 100%; aspect-ratio: 480 / 282; object-fit: cover; filter: var(--map-filter); }
+/* The picture is centred on the truck, so the pin's tip sits in the middle. */
+.map-marker { position: absolute; inset: 0; pointer-events: none; }
+.map-pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--coral);
+  opacity: 0;
+}
+.map-pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 35px;
+  transform: translate(-50%, -97%);
+  filter: drop-shadow(0 2px 2px var(--pin-shadow));
+}
+.map-pin-body { fill: var(--coral); }
+.map-pin-dot { fill: var(--pin-dot); }
+.map-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 2px 7px;
+  border-top-left-radius: 8px;
+  background: var(--credit-back);
+  color: var(--muted);
+  font-size: 10px;
+  text-decoration: none;
+}
+.map-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px; }
+.map-footer .card-title { font-size: 15px; }
+
+.air-card { background: var(--amber-card); border-color: var(--amber-border); gap: 8px; }
+.air-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.air-kicker { color: var(--amber-mid); font-size: 13px; }
+.air-title { color: var(--amber-ink); }
+.pill-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  background: var(--card);
+  color: var(--amber-mid);
+  border: 1px solid var(--amber-line);
+}
+.pill-button .icon { width: 18px; height: 18px; }
+.pill-button.on { background: var(--amber-soft); }
+
+.gauges { gap: 8px; }
+.gauge-row { display: flex; justify-content: space-between; align-items: baseline; }
+.gauge-value { font-size: 14px; font-weight: 700; }
+.gauge-value.happy { color: var(--mint-mid); }
+.gauge-value.worried { color: var(--coral-mid); }
+.fuel-bar { height: 10px; border-radius: 5px; background: var(--card-border); overflow: hidden; }
+.fuel-fill { width: 0; height: 100%; border-radius: 5px; background: var(--mint-bar); }
+.fuel-fill.low { background: var(--coral); }
+.tires { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; font-size: 13px; color: var(--muted); }
+.tires .worried { color: var(--coral-mid); font-weight: 700; }
+.odometer { font-size: 13px; }
+.health-card { gap: 8px; }
+.health-card > p { margin: 0; }
+.health-when { font-size: 12px; }
+.health-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 14px; }
+.health-list dt { color: var(--muted); }
+.health-list dd { margin: 0; text-align: right; font-weight: 600; }
+/* Monospaced so 0/O and 1/I are easy to tell apart; one tap selects it all to copy. */
+.vin {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 320px;
+  padding: 0 14px 0 18px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--cream-border);
+}
+.switch-label { display: inline-flex; align-items: center; gap: 10px; }
+.switch-label .icon { width: 18px; height: 18px; color: var(--lavender-ink); }
+.switch {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--card-border);
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: 0 1px 3px var(--knob-shadow);
+  transition: transform 0.2s;
+}
+.switch-row[aria-checked="true"] .switch { background: var(--coral); }
+.switch-row[aria-checked="true"] .switch-knob { transform: translateX(20px); }
+
+/* Dark mode is an icon-only switch at the top, beside refresh: the sun or
+   moon on the knob says which, and its aria-label names it. */
+.home-head-actions { display: flex; align-items: center; gap: 10px; }
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.theme-switch .switch { width: 52px; height: 30px; border-radius: 15px; border: 1px solid var(--cream-border); }
+.theme-switch .switch-knob {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--amber-ink);
+}
+.theme-switch .switch-knob .icon { grid-area: 1 / 1; width: 15px; height: 15px; }
+.theme-switch .theme-icon-moon { display: none; }
+.theme-switch[aria-checked="true"] .switch { background: var(--lavender-soft); }
+.theme-switch[aria-checked="true"] .switch-knob { transform: translateX(22px); color: var(--lavender-ink); }
+.theme-switch[aria-checked="true"] .theme-icon-sun { display: none; }
+.theme-switch[aria-checked="true"] .theme-icon-moon { display: block; }
+
+.trip-head { display: flex; align-items: center; gap: 12px; }
+.trip-head-text { flex: 1; min-width: 0; }
+.pill-mint { color: var(--mint-mid); border-color: var(--mint-bar); }
+.trip-kicker { font-size: 13px; }
+.trip-when { font-size: 16px; }
+.trip-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.trip-stats p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--cream);
+}
+.trip-value { font-size: 16px; font-weight: 700; color: var(--ink); }
+.trip-label { font-size: 12px; }
+.trip-speeds { font-size: 13px; }
+.trip-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.trip-foot .pill-button { margin-left: auto; flex-shrink: 0; white-space: nowrap; }
+
+.trips-head { display: flex; align-items: center; gap: 12px; }
+.trip-list { display: flex; flex-direction: column; gap: 16px; }
+.trip-day { display: flex; flex-direction: column; gap: 8px; }
+.trip-day-title { margin: 0 4px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.trip-day-tiles { display: flex; flex-direction: column; gap: 8px; }
+
+/* One tile per trip: the map of the drive across the top, then the facts.
+   The tile grows to fit its places instead of cutting them short. */
+.trip-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 8px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--theme-radius);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+  box-shadow: 0 2px 6px var(--tile-shadow);
+}
+/* The server's thumbnail is 3:2 with the route inside a 12% margin, so a
+   2.2:1 banner crops only sky and street around it. */
+.trip-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.2 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--lavender-soft);
+}
+.trip-thumb-art, .trip-thumb-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.trip-thumb-map { object-fit: cover; filter: var(--map-filter); opacity: 0; transition: opacity 0.3s; }
+.trip-thumb.loaded .trip-thumb-map { opacity: 1; }
+.trip-tile-body { display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 0 6px; }
+/* On a narrow screen the distance drops under the times rather than squeezing them. */
+.trip-tile-top { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.trip-tile-time { font-size: 16px; font-weight: 700; white-space: nowrap; }
+.trip-tile-distance { margin-left: auto; font-size: 20px; font-weight: 800; white-space: nowrap; }
+.trip-stops { display: flex; flex-direction: column; gap: 6px; }
+.trip-stop { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; line-height: 1.35; }
+.trip-stop-dot { flex-shrink: 0; width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; }
+.trip-stop-start { background: var(--mint-bar); }
+.trip-stop-end { background: var(--coral); }
+.trip-stop-round { background: conic-gradient(var(--mint-bar) 0 50%, var(--coral) 50% 100%); }
+/* Only a really long address is clamped, at two lines. */
+.trip-stop-text {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.trip-stop-none { font-size: 13px; }
+.trip-tile-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.trip-chip {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--cream);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.trip-places {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--lavender-ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.trip-places { margin: 2px 0 0; }
+
+/* The made-up route shown while a map loads, or when there's none. */
+.route-art { display: block; background: var(--lavender-soft); }
+.route-art-road { fill: none; stroke: var(--road); stroke-width: 6; }
+.route-art-line { fill: none; stroke: var(--coral); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 6 5; }
+.route-art-start { fill: var(--mint-bar); stroke: var(--card); stroke-width: 2; }
+.route-art-end { fill: var(--coral); stroke: var(--card); stroke-width: 2; }
+
+/* The Last drive card opens the journey when tapped. */
+.trip-card { cursor: pointer; }
+
+/* The journey screen. */
+.journey-head-text { min-width: 0; }
+.journey-map-card { padding: 0; overflow: hidden; }
+.journey-map-view { position: relative; aspect-ratio: 720 / 420; background: var(--lavender-soft); }
+.journey-map-art, .journey-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.journey-map { object-fit: cover; filter: var(--map-filter); }
+.journey-map-view.loaded .journey-map-art { visibility: hidden; }
+.journey-details { display: flex; flex-direction: column; gap: 12px; }
+.journey-ends { display: flex; flex-direction: column; gap: 8px; }
+.journey-end { flex-direction: row; align-items: center; gap: 12px; padding: 12px 16px; }
+.journey-end-text { min-width: 0; }
+.journey-end-kicker { font-size: 13px; }
+.journey-place { margin: 2px 0 0; font-weight: 700; overflow-wrap: anywhere; }
+.journey-dot { flex-shrink: 0; width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--card); }
+.journey-dot-start { background: var(--mint-bar); box-shadow: 0 0 0 2px var(--mint-bar); }
+.journey-dot-end { background: var(--coral); box-shadow: 0 0 0 2px var(--coral); }
+.journey-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+.journey-stats p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--cream);
+}
+.journey-directions {
+  align-self: center;
+  min-height: 48px;
+  padding: 0 20px;
+  color: var(--lavender-ink);
+  border-color: var(--lavender-ink);
+  /* An <a>, so it doesn't get the rounding buttons have. */
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+/* Folded (one column): the two columns melt into one, in the mockup's order. */
+.column { display: contents; }
+.home-head { order: 1; }
+.home-hero { order: 3; }
+.home-mood { order: 4; }
+.home-start { order: 5; }
+.home-air { order: 6; }
+.home-tiles { order: 7; }
+.home-map { order: 8; }
+.home-trip { order: 9; }
+.home-gauges { order: 10; }
+.home-tires { order: 10; }
+.home-health { order: 11; }
+
+/* Unfolded: truck and controls on the left; map, air and gauges on the right. */
+@media (min-width: 640px) {
+  main { max-width: 900px; }
+  /* Sign-in and loading stay a narrow column, the right shape for a form. */
+  .screen:not(.home, .trips, .journey) { max-width: 420px; width: 100%; margin: 0 auto; }
+  .home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .column { display: flex; flex-direction: column; gap: 12px; }
+  .column > * { order: 0; }
+
+  /* All trips and the journey use the whole display, up to where lines
+     would get too long. */
+  main:has(> .trips:not([hidden]), > .journey:not([hidden])) { max-width: 1200px; }
+
+  /* Each day's trips in as many columns as fit. Tiles in a row are the
+     same height, with their facts along the bottom, so the rows line up. */
+  .trip-list { gap: 22px; }
+  .trip-day-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+  .trip-tile-body { flex: 1; }
+  .trip-tile-facts { margin-top: auto; }
+
+  /* The journey keeps the map across the top, where it's biggest on a
+     nearly square display, with where it set off and ended side by side. */
+  .journey-ends { flex-direction: row; }
+  .journey-end { flex: 1; }
+}
+
+/* Wide enough for two panes: the map stays in view on the left while the
+   places and numbers sit beside it. */
+@media (min-width: 960px) {
+  .journey {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas: "head head" "map details";
+    gap: 16px;
+    align-items: start;
+  }
+  .journey > .trips-head { grid-area: head; }
+  .journey-map-card { grid-area: map; position: sticky; top: max(16px, env(safe-area-inset-top)); }
+  .journey-details { grid-area: details; }
+  .journey-ends { flex-direction: column; }
+  /* Two columns of numbers until the pane fits three without wrapping. */
+  .journey-stats { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+}
+
+.loading-logo { display: block; width: 96px; height: 96px; margin: 18vh auto 8px; border-radius: 22px; }
+
+/* Animations that come and go with the app's state are in motion.css. */
+
+@media (prefers-reduced-motion: reduce) {
+  .zz { animation: none; opacity: 1; }
+  .running .puff, .working, .round.spinning .icon, .flashing .headlight, .flashing .truck-photo { animation: none; }
+  .switch, .switch-knob { transition: none; }
+}

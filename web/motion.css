@@ -1,0 +1,650 @@
+/* Motion. Everything that moves lives here and in motion.js, and all of it
+   sits inside prefers-reduced-motion: no-preference, so a phone that asks
+   for less motion gets a still app. Colours come from app.css's :root. */
+
+/* Where motion.js puts sparks, confetti, exhaust and ripples. It's empty
+   and takes no room when nothing is flying. */
+.motion-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+.motion-piece { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+/* A soft edge makes a cloud, not a ball. */
+.motion-smoke { border-radius: 50%; filter: blur(2px); }
+/* Honk's headlight glow sits at the truck's front: our drawing faces right,
+   Ram's picture of the truck faces left (motion.js's photoFacesLeft). */
+.motion-beam {
+  --beam-at: 92% 58%;
+  border-radius: 22px;
+  background: radial-gradient(ellipse 60% 50% at var(--beam-at), color-mix(in srgb, var(--headlight-on) 85%, transparent), transparent 70%);
+}
+.motion-beam.facing-left { --beam-at: 8% 58%; }
+.motion-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.motion-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A slow aurora of the app's colours drifts behind everything. */
+  body::before,
+  body::after {
+    content: '';
+    position: fixed;
+    inset: -30vmax;
+    z-index: -1;
+    pointer-events: none;
+    will-change: transform;
+  }
+  body::before {
+    background:
+      radial-gradient(circle 34vmax at 22% 28%, color-mix(in srgb, var(--coral-fill) 60%, transparent), transparent),
+      radial-gradient(circle 30vmax at 78% 70%, color-mix(in srgb, var(--mint-soft) 95%, transparent), transparent);
+    animation: aurora-one 34s ease-in-out infinite alternate;
+  }
+  body::after {
+    background:
+      radial-gradient(circle 32vmax at 76% 24%, color-mix(in srgb, var(--lavender-soft) 95%, transparent), transparent),
+      radial-gradient(circle 26vmax at 26% 76%, color-mix(in srgb, var(--amber-line) 40%, transparent), transparent);
+    animation: aurora-two 41s ease-in-out infinite alternate;
+  }
+
+  /* Screens arrive with a little zoom; their cards flip up into place one
+     after another, like dealt cards. */
+  .screen:not([hidden]) { animation: screen-in 0.5s var(--glide) backwards; }
+  .screen > :not(.column), .column > * {
+    animation: flip-in 0.75s var(--spring) backwards;
+    transform-origin: 50% 0;
+  }
+  .screen > :nth-child(2), .column > :nth-child(2) { animation-delay: 70ms; }
+  .screen > :nth-child(3), .column > :nth-child(3) { animation-delay: 140ms; }
+  .screen > :nth-child(4), .column > :nth-child(4) { animation-delay: 210ms; }
+  .screen > :nth-child(5), .column > :nth-child(5) { animation-delay: 280ms; }
+  .screen > :nth-child(n+6), .column > :nth-child(n+6) { animation-delay: 350ms; }
+  .column-side > * { animation-delay: 180ms; }
+  .column-side > :nth-child(2) { animation-delay: 250ms; }
+  .column-side > :nth-child(n+3) { animation-delay: 320ms; }
+
+  /* The truck's name shimmers coral now and then. */
+  #truck-name {
+    background: linear-gradient(100deg, var(--ink) 40%, var(--coral) 50%, var(--ink) 60%) 0 0 / 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: name-shine 6s ease-in-out 1s infinite;
+  }
+
+  /* The hero keeps the truck inside its frame while it drives in, and
+     clouds drift across its sky. */
+  .home-hero { position: relative; overflow: hidden; isolation: isolate; }
+  .home-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0 -50% 0 0;
+    z-index: -1;
+    background:
+      radial-gradient(ellipse 18% 9% at 15% 22%, color-mix(in srgb, var(--road) 85%, transparent), transparent),
+      radial-gradient(ellipse 14% 7% at 48% 12%, color-mix(in srgb, var(--road) 75%, transparent), transparent),
+      radial-gradient(ellipse 20% 8% at 82% 28%, color-mix(in srgb, var(--road) 80%, transparent), transparent);
+    animation: clouds 26s linear infinite;
+  }
+  /* The stage holds the picture and the plate, so they shake together. */
+  .running .truck-stage { animation: rumble 0.12s ease-in-out infinite alternate; }
+
+  /* Buttons squish under the finger and spring back, with a ripple from
+     where they were touched (motion.js). Colours fade when the theme flips. */
+  body, .card, .hero { transition: background-color 0.35s, border-color 0.35s, color 0.35s; }
+  .tile, .round, .pill-button, .primary, .secondary, .switch-row {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s var(--spring), background-color 0.35s, border-color 0.35s, color 0.35s;
+  }
+  .tile:active, .round:active, .pill-button:active, .primary:active, .secondary:active, .switch-row:active {
+    transform: scale(0.92);
+  }
+
+  /* A gloss sweeps across the control tiles every few seconds. */
+  .tile::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--pin-dot) 55%, transparent) 50%, transparent 65%);
+    transform: translateX(-130%);
+    animation: gloss 7s ease-in-out 2s infinite;
+    pointer-events: none;
+  }
+  .tile:nth-child(2)::before { animation-delay: 2.25s; }
+  .tile:nth-child(3)::before { animation-delay: 2.5s; }
+  .tile:nth-child(4)::before { animation-delay: 2.75s; }
+
+  /* Lock, unlock and vent pop when they turn on, and a ring rings out. */
+  .tile.on .icon, .pill-button.on .icon { animation: pop 0.5s var(--spring); }
+  .tile.on::after, .pill-button.on::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: 0;
+    animation: ring-out 0.9s ease-out;
+    pointer-events: none;
+  }
+
+  /* The start knob charges up while held: a ring pulses out of it, the
+     fill streams, and sparks fly off its edge (motion.js). */
+  .hold-knob { position: relative; }
+  .hold.holding .hold-knob { animation: throb 0.35s ease-in-out infinite alternate; }
+  .hold.holding .hold-knob::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px var(--coral);
+    animation: charge-ring 0.6s ease-out infinite;
+  }
+  .hold.holding .hold-fill {
+    background-image: repeating-linear-gradient(115deg, transparent 0 12px, color-mix(in srgb, var(--coral) 28%, transparent) 12px 24px);
+    background-size: 52px 100%;
+    animation: stream 0.5s linear infinite;
+  }
+
+  /* The fuel bar fills up with a shine running along it. */
+  .fuel-fill { position: relative; overflow: hidden; transition: width 1.2s var(--spring); }
+  .fuel-fill::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--pin-dot) 70%, transparent) 50%, transparent 80%);
+    transform: translateX(-100%);
+    animation: shine-along 2.8s ease-in-out 1.4s infinite;
+  }
+
+  /* The street map fades in and drifts slowly closer; the pin drops onto
+     the truck and a ring ripples out from it. */
+  .map-photo:not([hidden]) {
+    animation: fade-in 0.5s ease-out backwards, map-drift 26s ease-in-out 0.5s infinite alternate;
+  }
+  .map-marker:not([hidden]) .map-pin { animation: pin-drop 0.8s var(--spring) 0.3s backwards; }
+  .map-marker:not([hidden]) .map-pulse { animation: ripple 2.2s ease-out 1s infinite; }
+
+  /* Notices bounce in; good news also gets confetti (motion.js). */
+  .notice:not([hidden]) { animation: notice-in 0.55s var(--spring) backwards; }
+
+  /* Trips slide in from the side, one after another (motion.js staggers
+     them), and lift when touched. */
+  .new-trip { animation: slide-in 0.6s var(--spring) backwards; }
+  .trip-tile { transition: transform 0.25s var(--spring), box-shadow 0.25s; }
+  .trip-tile:active { transform: scale(0.97); }
+  @media (hover: hover) {
+    .trip-tile:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -14px var(--pin-shadow); }
+  }
+
+  /* While trips load, shimmering placeholders stand in for them. */
+  #trip-list.motion-skeleton:empty::before {
+    content: '';
+    display: block;
+    height: 296px;
+    background:
+      linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--pin-dot) 60%, transparent) 50%, transparent 70%) 0 0 / 220% 100% no-repeat,
+      repeating-linear-gradient(to bottom, var(--card) 0 88px, transparent 88px 104px);
+    border-radius: 22px;
+    animation: skeleton 1.3s linear infinite;
+  }
+
+  /* The ram on the loading screen paws the ground, then charges. */
+  .loading-logo { animation: ram-charge 1.8s var(--glide) infinite; transform-origin: 50% 90%; }
+
+  /* Flipping the theme spreads the new colours out in a circle from the
+     switch (motion.js starts a view transition). */
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-new(root) { animation: theme-reveal 0.75s var(--glide); }
+
+  /* Hidden tabs don't animate. */
+  .motion-paused *,
+  .motion-paused *::before,
+  .motion-paused *::after,
+  .motion-paused body::before,
+  .motion-paused body::after { animation-play-state: paused !important; }
+}
+
+@keyframes aurora-one {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(7vmax, -5vmax, 0) rotate(20deg) scale(1.12); }
+  100% { transform: translate3d(-6vmax, 6vmax, 0) rotate(-15deg) scale(1.05); }
+}
+@keyframes aurora-two {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1.05); }
+  50% { transform: translate3d(-8vmax, 4vmax, 0) rotate(-25deg) scale(1); }
+  100% { transform: translate3d(5vmax, -6vmax, 0) rotate(18deg) scale(1.15); }
+}
+@keyframes screen-in { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+@keyframes flip-in {
+  from { opacity: 0; transform: perspective(900px) rotateX(-40deg) translateY(30px) scale(0.9); }
+  55% { opacity: 1; }
+}
+@keyframes name-shine {
+  0%, 60% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+@keyframes clouds { to { transform: translateX(-33.3%); } }
+@keyframes rumble {
+  from { transform: translate(0, 0) rotate(0deg); }
+  to { transform: translate(0.6px, -1.2px) rotate(-0.25deg); }
+}
+@keyframes gloss {
+  0%, 80% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop {
+  0% { transform: scale(0.5) rotate(-12deg); }
+  55% { transform: scale(1.4) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes ring-out {
+  from { opacity: 1; box-shadow: inset 0 0 0 10px currentColor; }
+  to { opacity: 0; box-shadow: inset 0 0 0 0 currentColor; }
+}
+@keyframes throb { to { transform: scale(1.14); } }
+@keyframes charge-ring {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+@keyframes stream { to { background-position: 52px 0; } }
+@keyframes shine-along {
+  0%, 70% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+@keyframes map-drift { to { transform: scale(1.08); } }
+@keyframes pin-drop { from { opacity: 0; transform: translate(-50%, -320%); } }
+@keyframes ripple {
+  from { opacity: 0.5; transform: scale(0.4); }
+  to { opacity: 0; transform: scale(3.6); }
+}
+@keyframes notice-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.85); }
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(48px) rotate(2deg) scale(0.96); }
+}
+@keyframes skeleton {
+  from { background-position: 160% 0, 0 0; }
+  to { background-position: -60% 0, 0 0; }
+}
+@keyframes ram-charge {
+  0%, 100% { transform: translateX(0) rotate(0) scale(1); }
+  12% { transform: translateX(-10px) rotate(-6deg) scale(0.96, 1.04); }
+  22% { transform: translateX(-6px) rotate(-3deg) scale(1); }
+  32% { transform: translateX(-12px) rotate(-8deg) scale(0.95, 1.05); }
+  52% { transform: translateX(54px) rotate(5deg) scale(1.1, 0.92); }
+  62% { transform: translateX(44px) rotate(-2deg) scale(1); }
+  84% { transform: translateX(0) rotate(0) scale(1); }
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 50%)); }
+  to { clip-path: circle(150vmax at var(--reveal-x, 50%) var(--reveal-y, 50%)); }
+}
+
+/* The Tires card (tires.js). motion.js adds motion-tires-arrive the first
+   time the card is seen and takes it off when the entrance is over, so
+   coming back to home doesn't replay it: the outline draws itself, the
+   details fill in, the tires drop into place one after another and their
+   labels slide in. A low tire's ring breathes. motion-tires-sheen sends a
+   mint glint across the tires when they're all fine. "psst" is the word
+   a low tire lets out now and then. */
+.motion-psst {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--coral-mid);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion-tires-arrive .tires-body { animation: tires-draw 1.2s var(--glide) both; }
+  .motion-tires-arrive .tires-shadow,
+  .motion-tires-arrive .tires-details { animation: tires-fade 0.5s ease 0.6s both; }
+  .motion-tires-arrive .tire-spot {
+    animation: tire-drop 0.75s var(--spring) both;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  .motion-tires-arrive .tire-spot-frontLeft { animation-delay: 0.5s; }
+  .motion-tires-arrive .tire-spot-frontRight { animation-delay: 0.62s; }
+  .motion-tires-arrive .tire-spot-rearLeft { animation-delay: 0.74s; }
+  .motion-tires-arrive .tire-spot-rearRight { animation-delay: 0.86s; }
+  .motion-tires-arrive .tire-labels-left .tire { animation: tire-label-left 0.6s var(--glide) both; }
+  .motion-tires-arrive .tire-labels-right .tire { animation: tire-label-right 0.6s var(--glide) both; }
+  .motion-tires-arrive .tire-labels .tire-front { animation-delay: 0.7s; }
+  .motion-tires-arrive .tire-labels .tire-rear { animation-delay: 0.9s; }
+
+  .tire-spot.worried .tire-ring {
+    animation: tire-breathe 2.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .motion-tires-sheen .tire-glow { animation: tire-sheen 1s ease both; }
+  .motion-tires-sheen .tire-spot-frontRight .tire-glow { animation-delay: 0.12s; }
+  .motion-tires-sheen .tire-spot-rearLeft .tire-glow { animation-delay: 0.24s; }
+  .motion-tires-sheen .tire-spot-rearRight .tire-glow { animation-delay: 0.36s; }
+}
+@keyframes tires-draw {
+  0% { stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0; }
+  65% { stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: 0; }
+  100% { stroke-dasharray: 1; stroke-dashoffset: 0; fill-opacity: 1; }
+}
+@keyframes tires-fade { from { opacity: 0; } }
+@keyframes tire-drop {
+  0% { opacity: 0; transform: translateY(-22px) scale(0.6); }
+  60% { opacity: 1; transform: translateY(2px) scale(1.08, 0.92); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes tire-label-left { from { opacity: 0; translate: -14px 0; } }
+@keyframes tire-label-right { from { opacity: 0; translate: 14px 0; } }
+@keyframes tire-breathe {
+  0%, 100% { opacity: 0.25; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.14); }
+}
+@keyframes tire-sheen {
+  0% { opacity: 0; }
+  35% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Bolder motion (Dec 8): the hero's living sky, each command's big
+   moment, trips opening out of their tiles, rolling numbers and springy
+   presses. motion.js builds the pieces; without motion they stay hidden. */
+.motion-sky, .motion-headlamp, .motion-heat { display: none; }
+.motion-shockwave { border-radius: 50%; border: 4px solid currentColor; box-sizing: border-box; }
+.motion-edge-glow {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse 80% 75% at 50% 50%, transparent 55%, color-mix(in srgb, var(--mint-bar) 50%, transparent));
+}
+.motion-edge-glow.coral {
+  background: radial-gradient(ellipse 80% 75% at 50% 50%, transparent 55%, color-mix(in srgb, var(--coral) 45%, transparent));
+}
+.motion-padlock { width: 64px; height: 78px; filter: drop-shadow(0 6px 8px var(--pin-shadow)); }
+.motion-padlock svg, .motion-gauge svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.motion-padlock-shackle { transform-box: fill-box; transform-origin: 100% 100%; }
+.motion-padlock.lock .motion-padlock-body { fill: var(--mint-bar); }
+.motion-padlock.lock .motion-padlock-shackle { stroke: var(--mint-mid); }
+.motion-padlock.unlock .motion-padlock-body { fill: var(--coral); }
+.motion-padlock.unlock .motion-padlock-shackle { stroke: var(--coral-mid); }
+.motion-padlock-hole { fill: var(--pin-dot); stroke: var(--pin-dot); }
+.motion-soundwave {
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  border: 7px solid color-mix(in srgb, currentColor 30%, transparent);
+  box-sizing: border-box;
+}
+/* Loudest out of the truck's front. */
+.motion-soundwave.facing-right { border-right-color: currentColor; }
+.motion-soundwave.facing-left { border-left-color: currentColor; }
+.motion-air { height: 3px; border-radius: 2px; }
+.motion-sparkle {
+  width: 11px;
+  height: 11px;
+  background: var(--headlight-on);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.motion-gauge {
+  width: 108px;
+  height: 70px;
+  padding: 8px 8px 4px;
+  box-sizing: border-box;
+  border-radius: 56px 56px 16px 16px;
+  background: var(--toast-back);
+  box-shadow: 0 8px 20px var(--toast-shadow);
+}
+.motion-gauge-track { stroke: var(--card-border); }
+.motion-gauge-red { stroke: var(--coral); }
+.motion-gauge-needle { stroke: var(--coral-dark); transform-origin: 50px 54px; }
+.motion-gauge-hub { fill: var(--coral-dark); }
+.motion-ghost { position: absolute; margin: 0; box-sizing: border-box; transform-origin: 0 0; pointer-events: none; animation: none; }
+.motion-radar { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+/* The odometer's wheels (motion.js), with the plain number for screen
+   readers beside them. */
+.motion-reels { font-variant-numeric: tabular-nums; }
+.motion-reel { display: inline-block; height: 1.3em; line-height: 1.3em; overflow: hidden; vertical-align: bottom; }
+.motion-reel-strip { display: block; white-space: pre-line; text-align: center; }
+.motion-reels-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The sky: a tint for the time of day, a sun or moon, and stars at
+     night. It shifts against the page as it scrolls (--scrolled) and
+     leans with the mouse (--lean). */
+  .motion-sky {
+    display: block;
+    position: absolute;
+    inset: -30px 0;
+    z-index: -2;
+    pointer-events: none;
+    translate: 0 calc(var(--scrolled, 0) * 24px);
+  }
+  .motion-sky-tint { position: absolute; inset: 0; opacity: 0; transition: opacity 1.5s; }
+  .sky-night .motion-sky-tint {
+    opacity: 0.6;
+    background: linear-gradient(to bottom, var(--night-sky), transparent 80%);
+  }
+  .sky-dawn .motion-sky-tint, .sky-dusk .motion-sky-tint {
+    opacity: 0.55;
+    background: linear-gradient(to top, var(--dusk-sky), transparent 75%);
+  }
+  .motion-stars {
+    position: absolute;
+    inset: 0;
+    translate: calc(var(--lean, 0) * -5px) calc(var(--scrolled, 0) * 10px);
+  }
+  .motion-star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: var(--pin-dot);
+    opacity: 0;
+  }
+  .motion-star-big { width: 3px; height: 3px; }
+  .sky-night .motion-star { animation: twinkle 3s ease-in-out infinite; }
+  .sky-dusk .motion-star:nth-child(3n) { animation: twinkle 4s ease-in-out infinite; }
+  .motion-sky-orb {
+    position: absolute;
+    right: 9%;
+    top: 40px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    translate: calc(var(--lean, 0) * -12px) calc(var(--scrolled, 0) * 30px);
+    transition: top 1.5s var(--glide);
+  }
+  .sky-day .motion-sky-orb, .sky-dawn .motion-sky-orb, .sky-dusk .motion-sky-orb {
+    background: radial-gradient(circle, var(--headlight-on) 58%, color-mix(in srgb, var(--headlight-on) 40%, transparent) 62%, transparent 70%);
+  }
+  .sky-day .motion-sky-orb::before, .sky-dawn .motion-sky-orb::before, .sky-dusk .motion-sky-orb::before {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(color-mix(in srgb, var(--headlight-on) 55%, transparent) 0 8deg, transparent 8deg 30deg);
+    mask-image: radial-gradient(circle, transparent 46%, #000 50%, transparent 72%);
+    animation: sun-turn 24s linear infinite;
+  }
+  .sky-dawn .motion-sky-orb, .sky-dusk .motion-sky-orb { top: 58px; width: 38px; height: 38px; }
+  .sky-night .motion-sky-orb {
+    background: transparent;
+    box-shadow: inset -9px 3px 0 0 var(--headlight);
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--headlight) 70%, transparent));
+    rotate: -18deg;
+  }
+
+  /* At night (and dusk) the headlights glint now and then. */
+  .motion-headlamp {
+    display: block;
+    position: absolute;
+    left: calc(var(--at-x, 0px) - 80px);
+    top: calc(var(--at-y, 0px) - 30px);
+    width: 160px;
+    height: 60px;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    background:
+      radial-gradient(circle 12px at 50% 50%, var(--headlight), transparent),
+      radial-gradient(ellipse 50% 7% at 50% 50%, color-mix(in srgb, var(--headlight-on) 90%, transparent), transparent),
+      radial-gradient(ellipse 22% 40% at 50% 50%, color-mix(in srgb, var(--headlight-on) 55%, transparent), transparent);
+  }
+  .sky-night.motion-headlamp { animation: lamp-glint 6s ease-in-out 1s infinite; }
+  .sky-dusk.motion-headlamp { animation: lamp-glint 9s ease-in-out 3s infinite; }
+  .placing .motion-headlamp, .placing .motion-heat { visibility: hidden; }
+
+  /* Heat shimmers over the tailpipe while the engine runs. */
+  .motion-heat {
+    display: block;
+    position: absolute;
+    left: calc(var(--at-x, 0px) - 24px);
+    top: calc(var(--at-y, 0px) - 64px);
+    width: 48px;
+    height: 64px;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+  .running > .motion-heat { opacity: 1; }
+  .motion-heat-wave {
+    position: absolute;
+    left: 25%;
+    bottom: 0;
+    width: 50%;
+    height: 70%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--amber-line) 45%, transparent), transparent 70%);
+    opacity: 0;
+  }
+  .running > .motion-heat .motion-heat-wave { animation: heat-rise 1.5s ease-in infinite; }
+  .running > .motion-heat .motion-heat-wave:nth-child(2) { animation-delay: 0.5s; left: 10%; }
+  .running > .motion-heat .motion-heat-wave:nth-child(3) { animation-delay: 1s; left: 40%; }
+
+  /* The truck breathes on its springs while it waits, but holds still
+     while its plate is being placed. */
+  .truck-stage { animation: idle-bob 3.6s ease-in-out infinite; }
+  .placing .truck-stage { animation: none; }
+
+  /* Locate's radar: the map dims a touch, a beam sweeps round the truck
+     and rings ping out of it. */
+  .motion-radar { background: color-mix(in srgb, var(--lavender-ink) 10%, transparent); }
+  .motion-radar-sweep {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 125%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: conic-gradient(transparent 0 290deg, color-mix(in srgb, var(--lavender-ink) 30%, transparent) 350deg, color-mix(in srgb, var(--lavender-ink) 60%, transparent) 360deg);
+    animation: radar-spin 1.6s linear infinite;
+  }
+  .motion-radar-rings,
+  .motion-radar-rings::before,
+  .motion-radar-rings::after {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    border-radius: 50%;
+    border: 2px solid var(--lavender-ink);
+    box-sizing: border-box;
+    animation: radar-ring 1.8s ease-out infinite;
+  }
+  .motion-radar-rings::before,
+  .motion-radar-rings::after { content: ''; left: 0; top: 0; margin: -2px; }
+  .motion-radar-rings::before { animation-delay: 0.6s; }
+  .motion-radar-rings::after { animation-delay: 1.2s; }
+  .tile-locate.working .icon { animation: locate-ping 0.9s ease-in-out infinite; }
+
+  /* The fuel ripples like something liquid. */
+  .fuel-fill::before {
+    content: '';
+    position: absolute;
+    inset: 0 -24px 0 0;
+    background: radial-gradient(ellipse 8px 3px at 50% 0, color-mix(in srgb, var(--pin-dot) 65%, transparent) 85%, transparent) 0 0 / 24px 100% repeat-x;
+    animation: fuel-ripple 1.2s linear infinite;
+  }
+
+  /* The battery's line draws itself, then its newest reading pops in. */
+  .battery-spark .battery-line { animation: spark-draw 1.4s var(--glide) both; }
+  .battery-spark .battery-dot { animation: fade-in 0.4s ease-out 1.2s both; }
+
+  /* Stats columns spring up from the baseline, one after another. */
+  .stats-column {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: column-spring 0.8s var(--spring) both;
+  }
+
+  /* Cards deal in snappier, with more tip. */
+  .screen > :not(.column), .column > * { animation-duration: 0.6s; }
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.6); }
+  50% { opacity: 1; transform: scale(1.3); }
+}
+@keyframes sun-turn { to { transform: rotate(360deg); } }
+@keyframes lamp-glint {
+  0%, 30%, 100% { opacity: 0.35; transform: scaleX(0.7); }
+  42% { opacity: 1; transform: scaleX(1.6); }
+  55% { opacity: 0.5; transform: scaleX(0.9); }
+}
+@keyframes heat-rise {
+  0% { opacity: 0; transform: translateY(10px) scale(0.6, 0.5); }
+  35% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-44px) scale(1.5, 1.6) skewX(12deg); }
+}
+@keyframes idle-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+@keyframes radar-spin { to { transform: rotate(360deg); } }
+@keyframes radar-ring {
+  from { opacity: 0.9; transform: scale(0.3); }
+  to { opacity: 0; transform: scale(5); }
+}
+@keyframes locate-ping {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+}
+@keyframes fuel-ripple { to { transform: translateX(-24px); } }
+@keyframes spark-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes column-spring { from { transform: scaleY(0); } }

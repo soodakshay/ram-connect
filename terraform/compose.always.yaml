@@ -1,0 +1,7 @@
+# Keep both services running after a reboot. The base file uses
+# unless-stopped; this VM should come back by itself.
+services:
+  postgres:
+    restart: always
+  ram-remote:
+    restart: always

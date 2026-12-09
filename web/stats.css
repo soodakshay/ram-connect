@@ -1,0 +1,142 @@
+/* Driving stats at the top of All trips (stats.js). */
+
+.drive-stats {
+  display: grid;
+  gap: 14px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--theme-radius);
+  padding: 16px;
+}
+/* While new numbers load, the old ones stay, a little faded. */
+.drive-stats.refreshing { opacity: 0.7; }
+
+/* The "This month" recap in front of the driving stats (stats.js). */
+.month-recap {
+  display: grid;
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--theme-radius);
+  padding: 16px;
+}
+.recap-month { font-size: 13px; color: var(--muted); }
+.recap-distance { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+.recap-facts { margin: 0; font-size: 14px; color: var(--ink); }
+.recap-compare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.recap-change { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--muted); }
+.recap-change-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.recap-change.good .recap-change-value { color: var(--mint-mid); }
+.recap-change.bad .recap-change-value { color: var(--coral-mid); }
+.recap-empty { font-size: 13px; color: var(--muted); }
+
+.stats-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--muted); }
+
+.stats-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--cream); }
+.stats-switch button {
+  min-height: 0;
+  padding: 5px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+.stats-switch button[aria-checked="true"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px var(--tile-shadow);
+}
+
+.stats-distance { margin: 6px 0 0; font-size: 34px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+.stats-facts { margin: 4px 0 0; font-size: 14px; color: var(--ink); }
+.stats-note { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.stats-note:empty { display: none; }
+
+.stats-chart { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+.stats-chart-title { font-size: 13px; font-weight: 600; color: var(--muted); }
+.stats-plot { position: relative; height: 150px; }
+.stats-svg { display: block; overflow: visible; }
+
+.stats-grid { stroke: var(--cream-border); stroke-width: 1; }
+.stats-tick, .stats-axis { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.stats-value { fill: var(--ink); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats-column { fill: var(--chart-quiet); }
+.stats-column.current { fill: var(--coral); }
+.stats-column.hover { fill: var(--coral-mid); }
+
+/* Each period's slot is a button, wider than its column, for hover, touch
+   and keyboard alike. */
+.stats-hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--slot-left);
+  width: var(--slot-width);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+.stats-hit:focus-visible { outline-offset: -2px; }
+
+.stats-tooltip {
+  position: absolute;
+  top: 0;
+  left: var(--tip-x);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--toast-back);
+  box-shadow: 0 6px 18px var(--toast-shadow);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(10px);
+}
+.stats-tooltip.flip { transform: translateX(calc(-100% - 10px)); }
+.stats-tooltip strong { color: var(--ink); font-size: 15px; }
+
+.stats-hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.stats-table summary { color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.stats-table table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 13px; }
+.stats-table th { color: var(--muted); font-weight: 600; text-align: left; padding: 4px 6px 4px 0; }
+.stats-table td { padding: 5px 6px 5px 0; border-top: 1px solid var(--cream-border); color: var(--ink); }
+.stats-table .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats-table th:not(:first-child) { text-align: right; }
+.stats-table .muted-cell { color: var(--muted); text-align: right; }
+
+.stats-based-on { margin: 0; font-size: 12px; color: var(--muted); }
+
+/* Unfolded: the numbers on the left, the chart beside them. */
+@media (min-width: 760px) {
+  .drive-stats {
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+    grid-template-areas: "summary chart" "based based";
+    column-gap: 28px;
+    padding: 20px 22px;
+  }
+  .stats-summary { grid-area: summary; }
+  .stats-chart { grid-area: chart; }
+  .stats-based-on { grid-area: based; }
+}

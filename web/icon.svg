@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- ram-remote's own icon: a ram in side view, head down and charging.
+       Drawn for this app; it isn't Ram's badge. -->
+  <defs>
+    <radialGradient id="glow" cx="0.6" cy="0.55" r="0.65">
+      <stop offset="0" stop-color="#7A3420"/>
+      <stop offset="1" stop-color="#1C1310"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#glow)"/>
+
+  <!-- Head and neck, side on, head lowered to charge. -->
+  <path d="M150 512 C140 420 150 330 200 270 C240 200 280 150 320 150 C370 150 400 200 418 260
+           C432 305 446 345 440 375 C436 400 414 410 392 406 C372 402 356 398 342 404
+           C320 420 296 440 288 470 L282 512 Z" fill="#F3E6DA"/>
+  <path d="M342 404 C320 420 296 440 288 470 L282 512 L220 512 C232 452 280 414 342 404 Z" fill="#D9C4B3"/>
+
+  <!-- Snout: flared nostril, hard mouth. -->
+  <path d="M424 352 C434 344 448 350 446 364 C436 368 426 362 424 352 Z" fill="#3B2420"/>
+  <path d="M438 394 C420 400 400 400 382 398" stroke="#3B2420" stroke-width="8" stroke-linecap="round" fill="none"/>
+
+  <!-- Angry eye under a heavy brow, with a ram's sideways pupil. -->
+  <path d="M352 262 C362 248 384 248 396 262 C384 274 364 274 352 262 Z" fill="#FFC24A"/>
+  <rect x="364" y="258" width="20" height="7" rx="3.5" fill="#2A1712"/>
+  <path d="M340 234 L404 258" stroke="#3B2420" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- The horn: thick at the skull, spiralling back, down and round, tapering to the tip. -->
+  <g fill="none" stroke="#E8734A" stroke-linecap="round">
+    <path d="M300 178 C290 95 170 70 120 150" stroke-width="84"/>
+    <path d="M120 150 C80 215 100 320 180 350" stroke-width="70"/>
+    <path d="M180 350 C226 366 266 346 282 306" stroke-width="56"/>
+    <path d="M282 306 C294 270 280 238 252 230" stroke-width="44"/>
+    <path d="M252 230 C228 224 210 240 212 258" stroke-width="32"/>
+  </g>
+  <g fill="none" stroke="#A9431F" stroke-linecap="butt">
+    <path d="M300 178 C290 95 170 70 120 150" stroke-width="70" stroke-dasharray="7 19"/>
+    <path d="M120 150 C80 215 100 320 180 350" stroke-width="56" stroke-dasharray="7 17"/>
+    <path d="M180 350 C226 366 266 346 282 306" stroke-width="42" stroke-dasharray="6 15"/>
+    <path d="M282 306 C294 270 280 238 252 230" stroke-width="30" stroke-dasharray="6 13"/>
+    <path d="M252 230 C228 224 210 240 212 258" stroke-width="18" stroke-dasharray="5 11"/>
+  </g>
+
+  <!-- Breath snorted out ahead of the charge. -->
+  <g fill="#F3E6DA">
+    <circle cx="466" cy="384" r="13" opacity="0.85"/>
+    <circle cx="490" cy="366" r="9" opacity="0.6"/>
+    <circle cx="492" cy="400" r="7" opacity="0.45"/>
+  </g>
+</svg>

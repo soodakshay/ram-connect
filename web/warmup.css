@@ -1,0 +1,85 @@
+/* The morning warm-up card on home (warmup.js). Colours come from app.css's
+   pairs, so dark mode follows. Nothing here moves. */
+
+/* After the everyday buttons on a phone. Wide, it closes the main column
+   under the controls, which would otherwise end long before the side one. */
+.home-warmup { order: 11; }
+
+.warmup-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.warmup-kicker { color: var(--coral-mid); font-size: 13px; }
+.warmup-summary { margin: 0; font-size: 14px; color: var(--ink); }
+
+/* The same switch as dark mode's, without that row's frame. */
+.warmup-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.warmup-switch[aria-checked="true"] .switch { background: var(--coral); }
+.warmup-switch[aria-checked="true"] .switch-knob { transform: translateX(20px); }
+
+.warmup-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 13px;
+  background: var(--amber-card);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-ink);
+}
+.warmup-note-info { background: var(--lavender-soft); border-color: transparent; color: var(--lavender-ink); }
+
+.warmup-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--card-border);
+}
+
+/* The start time's row is a label, which app.css stacks and makes bold. */
+.warmup-row {
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: inherit; font-weight: inherit; color: inherit;
+}
+.warmup-time { min-width: 0; padding: 8px 12px; }
+
+/* Seven round buttons have to fit a 340 px phone, so they shrink with the
+   card instead of holding a minimum size. */
+.warmup-days { display: flex; justify-content: space-between; gap: clamp(3px, 1.5vw, 6px); }
+.warmup-day {
+  flex: 1;
+  min-width: 0;
+  max-width: 44px;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: 14px;
+  background: var(--card);
+  color: var(--muted);
+  border: 1px solid var(--cream-border);
+  border-radius: 50%;
+}
+.warmup-day[aria-pressed="true"] { background: var(--coral-soft); color: var(--coral-dark); border-color: var(--coral); }
+
+.warmup-stepper { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.warmup-step {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  background: var(--card);
+  color: var(--coral-mid);
+  border: 1px solid var(--cream-border);
+}
+.warmup-threshold { min-width: 4.5em; text-align: center; font-weight: 700; color: var(--ink); }
+
+.warmup-status { font-size: 13px; }
+
+.warmup-save-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.warmup-save { color: var(--coral-dark); border-color: var(--coral); background: var(--coral-soft); flex-shrink: 0; }

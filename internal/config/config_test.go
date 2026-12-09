@@ -1,0 +1,123 @@
+package config_test
+
+import (
+	"encoding/base64"
+	"fmt"
+	"strings"
+
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+
+	"ram-remote/internal/config"
+)
+
+var fakeSealingKey = []byte("fake-sealing-key-of-32-bytes-ok!")
+
+func environment(values map[string]string) func(string) string {
+	return func(name string) string { return values[name] }
+}
+
+var _ = Describe("Load", func() {
+	It("listens everywhere, keeps state in memory and uses OpenStreetMap when nothing is set", func() {
+		loaded, err := config.Load(environment(nil))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.ListenAddress).To(Equal("0.0.0.0:8080"))
+		Expect(loaded.KeepsState()).To(BeFalse())
+		Expect(loaded.MapTileURL).To(Equal("https://tile.openstreetmap.org/{z}/{x}/{y}.png"))
+		Expect(loaded.MapUserAgent).To(HavePrefix("ram-remote/"))
+	})
+
+	It("takes the database and its sealing key", func() {
+		loaded, err := config.Load(environment(map[string]string{
+			"RAM_REMOTE_DATABASE_URL": "postgres://ram_remote:fake-password@127.0.0.1:5433/ram_remote",
+			"RAM_REMOTE_SEALING_KEY":  base64.StdEncoding.EncodeToString(fakeSealingKey),
+		}))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.KeepsState()).To(BeTrue())
+		Expect(loaded.SealingKey).To(Equal(fakeSealingKey))
+	})
+
+	It("takes another address, tile server and User-Agent", func() {
+		loaded, err := config.Load(environment(map[string]string{
+			"RAM_REMOTE_LISTEN":         "127.0.0.1:9090",
+			"RAM_REMOTE_MAP_TILE_URL":   "https://tiles.example/{z}/{x}/{y}.png",
+			"RAM_REMOTE_MAP_USER_AGENT": "ram-remote-test/1.0",
+		}))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.ListenAddress).To(Equal("127.0.0.1:9090"))
+		Expect(loaded.MapTileURL).To(Equal("https://tiles.example/{z}/{x}/{y}.png"))
+		Expect(loaded.MapUserAgent).To(Equal("ram-remote-test/1.0"))
+	})
+
+	It("lets the warm-up send nothing unless told to", func() {
+		loaded, err := config.Load(environment(nil))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.WarmupSends).To(BeFalse())
+	})
+
+	DescribeTable("lets the warm-up start the truck only for an exact on or true",
+		func(value string, sends bool) {
+			loaded, err := config.Load(environment(map[string]string{"RAM_REMOTE_WARMUP_SENDS": value}))
+
+			Expect(err).NotTo(HaveOccurred())
+			Expect(loaded.WarmupSends).To(Equal(sends))
+		},
+		Entry("on", "on", true),
+		Entry("true", "true", true),
+		Entry("off", "off", false),
+		Entry("a capital", "On", false),
+		Entry("yes", "yes", false),
+		Entry("a stray space", "on ", false),
+	)
+
+	It("ignores a sealing key without a database", func() {
+		loaded, err := config.Load(environment(map[string]string{"RAM_REMOTE_SEALING_KEY": "not even base64!"}))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.SealingKey).To(BeNil())
+	})
+
+	It("needs a sealing key with a database", func() {
+		_, err := config.Load(environment(map[string]string{"RAM_REMOTE_DATABASE_URL": "postgres://x"}))
+
+		Expect(err).To(MatchError(config.ErrMissingSealingKey))
+	})
+
+	DescribeTable("refuses a sealing key that isn't 32 bytes of base64",
+		func(key string) {
+			_, err := config.Load(environment(map[string]string{
+				"RAM_REMOTE_DATABASE_URL": "postgres://x",
+				"RAM_REMOTE_SEALING_KEY":  key,
+			}))
+
+			Expect(err).To(MatchError(config.ErrBadSealingKey))
+		},
+		Entry("not base64", "not base64!"),
+		Entry("too short", base64.StdEncoding.EncodeToString([]byte("short"))),
+	)
+})
+
+var _ = Describe("Config", func() {
+	It("never prints the database URL or the sealing key", func() {
+		loaded := config.Config{
+			ListenAddress: "0.0.0.0:8080",
+			DatabaseURL:   "postgres://ram_remote:fake-db-password@127.0.0.1/ram_remote",
+			SealingKey:    fakeSealingKey,
+		}
+		printed := strings.Join([]string{
+			fmt.Sprintf("%v", loaded), fmt.Sprintf("%+v", loaded), fmt.Sprintf("%#v", loaded), fmt.Sprintf("%s", loaded),
+		}, "\n")
+
+		Expect(printed).NotTo(ContainSubstring("fake-db-password"))
+		Expect(printed).NotTo(ContainSubstring("fake-sealing-key"))
+		Expect(printed).To(ContainSubstring("database: true"))
+	})
+
+	It("says whether the warm-up may start the truck", func() {
+		Expect(fmt.Sprint(config.Config{WarmupSends: true})).To(ContainSubstring("WarmupSends: true"))
+	})
+})

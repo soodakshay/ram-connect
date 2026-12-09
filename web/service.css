@@ -1,0 +1,129 @@
+/* Service reminders: the home card, the Service screen and its forms.
+   Still, like app.css; anything that moves belongs in motion.css. Every
+   colour is one the themes already define: mint is fine, amber is coming
+   up, coral is due. */
+
+/* Folded, it sits just after the fuel card. */
+@media (width < 640px) {
+  .home-service { order: 9; }
+}
+
+.service-card { gap: 12px; }
+.service-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--ink);
+  text-align: left;
+}
+.service-card-icon { flex-shrink: 0; background: var(--amber-soft); color: var(--amber-mid); border-color: transparent; }
+.service-card.service-due .service-card-icon,
+.service-card.service-overdue .service-card-icon { background: var(--coral-soft); color: var(--coral-mid); }
+.service-card-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.service-kicker { font-size: 13px; font-weight: 600; }
+.service-card-title { font-size: 17px; font-weight: 800; line-height: 1.25; }
+.service-card-detail { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.service-card-go { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+.service-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.service-card-actions button { min-height: 46px; }
+
+/* The Service screen */
+.service-add-open { margin-left: auto; flex-shrink: 0; white-space: nowrap; }
+.service-intro, .service-odometer { margin: 0; font-size: 13px; line-height: 1.4; }
+.service-ram-line {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--lavender-soft);
+  color: var(--lavender-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.service-list { display: flex; flex-direction: column; gap: 12px; }
+
+.service-item { gap: 8px; }
+.service-item-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.service-item-name { margin: 0; font-size: 17px; font-weight: 800; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.service-chip {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--cream);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.service-ok .service-chip { background: var(--mint-soft); color: var(--mint-ink); }
+.service-soon .service-chip { background: var(--amber-soft); color: var(--amber-ink); }
+.service-due .service-chip { background: var(--coral-soft); color: var(--coral-dark); }
+.service-overdue .service-chip { background: var(--coral); color: var(--on-coral); }
+.service-off { opacity: 0.75; }
+
+/* How far along: a bar the server's progress fills, through --progress. */
+.service-bar { height: 8px; border-radius: 99px; background: var(--cream); overflow: hidden; }
+.service-bar-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mint-bar);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left;
+}
+.service-soon .service-bar-fill { background: var(--amber-line); }
+.service-due .service-bar-fill,
+.service-overdue .service-bar-fill { background: var(--coral); }
+
+.service-next { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.service-forecast { border-left: 3px solid var(--mint-bar); }
+.service-forecast.service-soon { border-left-color: var(--amber-line); }
+.service-forecast.service-due,
+.service-forecast.service-overdue { border-left-color: var(--coral); }
+.service-line { margin: 0; font-size: 13px; line-height: 1.4; }
+.service-item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.service-item-actions .pill-button { min-height: 38px; padding: 0 14px; }
+.service-item-actions .pill-button[aria-expanded="true"] { background: var(--cream); }
+
+.service-form {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--cream);
+  border: 1px solid var(--cream-border);
+}
+.service-form.card { background: var(--card); padding: 16px; }
+.service-form-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--ink); }
+.service-form label { min-width: 0; color: var(--muted); }
+.service-form input[type="text"], .service-form input[type="date"] { width: 100%; box-sizing: border-box; min-width: 0; }
+.service-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.service-form-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.service-form-actions button { min-height: 46px; }
+.service-form .service-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.service-toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--mint-mid); }
+
+.service-history { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.service-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--cream);
+}
+.service-history-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+.service-history-note { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.service-forget { flex-shrink: 0; color: var(--coral-dark); }

@@ -1,0 +1,34 @@
+#cloud-config
+hostname: __VM_NAME__
+manage_etc_hosts: true
+timezone: UTC
+
+users:
+  - name: ubuntu
+    groups: [adm, sudo]
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    shell: /bin/bash
+    lock_passwd: true
+    ssh_authorized_keys:
+      - __SSH_PUBLIC_KEY__
+
+ssh_pwauth: false
+disable_root: true
+
+package_update: true
+packages:
+  - curl
+  - ca-certificates
+  - rsync
+  - make
+  - openssl
+
+runcmd:
+  - [sh, -c, "curl -fsSL https://get.docker.com | sh"]
+  - [systemctl, enable, --now, docker]
+  - [usermod, -aG, docker, ubuntu]
+  - [sh, -c, "curl -fsSL https://tailscale.com/install.sh | sh"]
+  - [systemctl, enable, --now, tailscaled]
+  - [sh, -c, "apt-get clean"]
+
+final_message: "ram-connect cloud-init finished"

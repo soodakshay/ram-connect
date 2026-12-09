@@ -1,0 +1,15 @@
+# Only go.mod, go.sum, cmd/, internal/ and web/ go into the image.
+.git
+.github
+.venv
+.idea
+.vscode
+.DS_Store
+.env
+bin
+coverage.out
+coverprofile.out
+*.coverprofile
+deploy
+docs
+scripts

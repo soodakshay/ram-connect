@@ -1,0 +1,171 @@
+/* The licence plate (plate.js): a little licence plate on the truck's
+   picture, beside the VIN and in the form that asks for it. Colours come
+   from app.css's pairs. Nothing here moves. */
+
+/* Folded, the form sits right under the mood line; wide, it's in the main
+   column in the same place. */
+.home-plate { order: 4; }
+
+/* The plate itself. The outer span sets the size and is the container
+   the small-plate rule measures; plate.js draws the face in a fixed 240 by
+   120 box, so it scales to any width at a real plate's 2:1, and every line
+   of text is fitted to its width there, whatever the font. Sizes inside
+   the face are in the box's units. */
+.plate {
+  container-type: inline-size;
+  display: inline-block;
+  width: var(--plate-width, 96px);
+  aspect-ratio: 2 / 1;
+  line-height: 1;
+  vertical-align: middle;
+}
+.plate .plate-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  border-radius: 5cqw;
+  box-shadow: 0 0.8cqw 2cqw var(--plate-shadow);
+  font-weight: 800;
+}
+.plate-back { fill: var(--plate-back); stroke: var(--plate-edge); stroke-width: 3.4; }
+.plate-shine-line { fill: none; stroke: var(--plate-shine); stroke-width: 1.4; }
+.plate-province { font-size: 18px; fill: var(--plate-ink); }
+.plate-motto { font-size: 10.5px; font-weight: 700; fill: var(--plate-ink); }
+.plate-group { font-size: 50px; }
+.plate-ink { fill: var(--plate-ink); }
+.plate-press-shine { fill: var(--plate-shine); }
+.plate-press-shadow { fill: var(--plate-shadow); }
+.plate-crown { fill: var(--plate-ink); }
+/* Bolts show only on the truck. */
+.plate-bolt { display: none; fill: var(--plate-bolt); stroke: var(--plate-shadow); stroke-width: 1.2; }
+/* Under about 100 px (on the truck, beside the VIN) the motto would be a
+   smudge two pixels tall, so it goes, and the characters move down to the
+   middle of the room below the province label. */
+@container (max-width: 100px) {
+  .plate-motto { display: none; }
+  .plate-characters { transform: translate(0, 9px); }
+}
+
+/* On the truck. The stage is the picture's own box, so the plate's place
+   is fractions of the picture and it rides along when the truck moves.
+   The drawing has its plate where we drew the bumper; Ram's photo starts
+   with a guess at the front bumper (it faces left) until someone drags it
+   into place, which plate.js sets as --placed-*. */
+.truck-stage { position: relative; }
+/* The drawing's spot is the bed's back end, between its tail and the rear
+   wheel and just above the bumper, all inside the truck's outline. */
+.plate-mount {
+  --mount-x: 0.143;
+  --mount-y: 0.64;
+  --mount-width: 0.1;
+  --mount-turn: 0deg;
+  --mount-tilt: 0deg;
+  position: absolute;
+  left: calc(var(--mount-x) * 100%);
+  top: calc(var(--mount-y) * 100%);
+  width: calc(var(--mount-width) * 100%);
+  translate: -50% -50%;
+  transform: perspective(260px) rotateZ(var(--mount-tilt)) rotateY(var(--mount-turn));
+  pointer-events: none;
+}
+.has-photo .plate-mount {
+  --mount-x: var(--placed-x, 0.16);
+  --mount-y: var(--placed-y, 0.68);
+  --mount-width: var(--placed-width, 0.1);
+  --mount-turn: var(--placed-turn, 28deg);
+  --mount-tilt: var(--placed-tilt, 0deg);
+}
+.plate-mount .plate { --plate-width: 100%; display: block; }
+/* Bolted on: a dark bracket just around the plate, a tight shadow under
+   it, and two bolts in the top corners. */
+.plate-mount .plate .plate-face {
+  box-shadow:
+    0 0 0 2.6cqw var(--plate-bracket),
+    0 2.6cqw 3cqw 1.6cqw var(--plate-shadow);
+}
+.plate-mount .plate-bolt { display: inline; }
+
+/* The rear bumper the drawing's plate hangs on. */
+.truck-bumper { fill: var(--bumper); }
+
+/* The whole picture is the button that opens the plate's form, with an
+   "add" hint in its corner when there's no plate yet. */
+.home-hero { position: relative; }
+.plate-hero {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: 0;
+  padding: 0 12px 10px;
+  background: none;
+  border: none;
+  border-radius: inherit;
+  color: inherit;
+}
+.plate-hero:focus-visible { outline-offset: -3px; }
+.plate-hero-hint {
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--coral-dark);
+  background: var(--card);
+  border: 1px solid var(--cream-border);
+  border-radius: 99px;
+  box-shadow: 0 1px 3px var(--plate-shadow);
+}
+
+/* Placing it: the button steps aside so the plate itself can be dragged,
+   and a dashed ring says it can be. */
+.placing .plate-hero { display: none; }
+.placing .plate-mount {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 4px;
+  /* A light ring then a dark one, so it shows on any paint. */
+  outline: 2px dashed var(--coral-dark);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--card);
+}
+/* A plate is small under a finger, so it catches touches around it too. */
+.placing .plate-mount::before {
+  content: '';
+  position: absolute;
+  inset: -16px;
+}
+.placing .plate-mount:focus-visible { outline-style: solid; }
+.placing .plate-mount.dragging { cursor: grabbing; }
+
+/* Beside the VIN: the plate, or a link-like button when there's none. */
+.plate-row { align-items: center; }
+.plate-row-button {
+  min-height: 0;
+  padding: 2px 0;
+  background: none;
+  border: none;
+  color: var(--coral-dark);
+  font-size: 14px;
+}
+.plate-row-button.has-plate { --plate-width: 76px; }
+
+/* The form that asks for the plate, or changes it, and the one that
+   places it. */
+.plate-card-head { display: flex; flex-direction: column; gap: 4px; }
+.plate-preview { --plate-width: 168px; display: flex; justify-content: center; padding: 4px 0; }
+.plate-preview-empty .plate { opacity: 0.45; }
+#plate-input { text-transform: uppercase; font-weight: 700; letter-spacing: 0.08em; }
+#plate-input::placeholder { text-transform: none; font-weight: 400; letter-spacing: normal; color: var(--muted); }
+.plate-card-actions { display: flex; gap: 10px; }
+.plate-card-actions button { flex: 1; min-height: 46px; }
+.plate-place-open, .plate-place-reset { min-height: 42px; }
+.plate-slider {
+  display: grid;
+  grid-template-columns: 3.2em 1fr;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.plate-slider input { width: 100%; min-width: 0; margin: 0; accent-color: var(--coral-dark); }

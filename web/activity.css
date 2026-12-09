@@ -1,0 +1,81 @@
+/* Recent activity: the home screen's way in, and the list itself. Still,
+   like app.css; anything that moves belongs in motion.css. */
+
+.activity-entry {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.activity-entry-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.activity-entry-go { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+
+/* Folded, it sits just after the last drive. */
+@media (width < 640px) {
+  .home-activity { order: 9; }
+}
+
+.activity-refresh { margin-left: auto; }
+
+.activity-list { display: flex; flex-direction: column; gap: 16px; }
+.activity-day { display: flex; flex-direction: column; gap: 8px; }
+.activity-day-items { display: flex; flex-direction: column; gap: 8px; }
+
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+}
+.activity-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.activity-title { margin: 0; font-size: 16px; font-weight: 700; }
+.activity-why { margin: 0; font-size: 14px; color: var(--ink); }
+.activity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.activity-code { overflow-wrap: anywhere; }
+.activity-meta > span:not(.activity-badge) + span::before { content: '·'; margin-right: 6px; }
+
+.activity-icon { flex-shrink: 0; border-color: transparent; }
+.activity-succeeded .activity-icon { background: var(--mint-soft); color: var(--mint-ink); }
+.activity-failed .activity-icon { background: var(--coral-soft); color: var(--coral-mid); }
+.activity-failed .activity-title { color: var(--coral-mid); }
+.activity-pending .activity-icon,
+.activity-note .activity-icon { background: var(--lavender-soft); color: var(--lavender-ink); }
+.activity-unknown .activity-icon { background: var(--amber-soft); color: var(--amber-ink); }
+
+.activity-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.activity-badge-schedule { background: var(--amber-soft); color: var(--amber-ink); }
+.activity-badge-ram_app { background: var(--lavender-soft); color: var(--lavender-ink); }
+
+/* Unfolded: the whole display, like All trips, with each day's entries in
+   as many columns as fit. */
+@media (min-width: 640px) {
+  main:has(> .activity:not([hidden])) { max-width: 1200px; }
+  .screen.activity { max-width: none; }
+  .activity-list { gap: 22px; }
+  .activity-day-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 12px;
+  }
+}

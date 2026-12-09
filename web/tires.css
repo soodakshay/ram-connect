@@ -1,0 +1,87 @@
+/* The Tires card (tires.js): the truck from above with each tire's
+   pressure beside its wheel. Colours come from app.css's pairs, so dark
+   mode follows. Nothing here moves; motion.css does that. */
+
+.tires-card { display: flex; flex-direction: column; gap: 10px; }
+.tires-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tires-head .card-title { margin: 0; }
+.tires-when { font-size: 12px; text-align: right; }
+.tires-summary { margin: 0; font-size: 15px; font-weight: 800; }
+.tires-card.all-good .tires-summary { color: var(--mint-mid); }
+.tires-card.has-worry .tires-summary { color: var(--coral-mid); }
+.tires-card:not(.all-good, .has-worry) .tires-summary { color: var(--muted); }
+.tires-spread { margin: 0; font-size: 13px; }
+
+/* A trailer's tires (extras.js fills them in by id) sit under the truck,
+   set apart by a hairline, only while Ram reports them. */
+.trailer-tires {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--card-border);
+}
+
+/* The labels sit in the columns either side of the drawing, each centred
+   on its wheel: the wheels' middles are at 24.5% and 76.5% of its height. */
+.tires-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(84px, 30%, 116px) minmax(0, 1fr);
+  gap: 10px;
+  padding: 4px 0;
+}
+.tires-truck { display: block; width: 100%; height: auto; overflow: visible; }
+.tire-labels { position: relative; margin: 0; padding: 0; list-style: none; }
+.tire {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tire-front { top: 24.5%; }
+.tire-rear { top: 76.5%; }
+.tire-labels-left .tire { align-items: flex-end; text-align: right; }
+.tire-labels-right .tire { align-items: flex-start; text-align: left; }
+/* The sensor's word hangs below the reading, so every name and number
+   stays level with its wheel whether or not there's a word. */
+.tire-name { font-size: 12px; color: var(--muted); }
+.tire-reading { display: flex; align-items: baseline; gap: 3px; }
+.tire-psi { font-size: 26px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.tire-unit { font-size: 12px; font-weight: 700; color: var(--muted); }
+.tire-state {
+  position: absolute;
+  top: calc(100% + 4px);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--coral-soft);
+  color: var(--coral-mid);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tire-labels-left .tire-state { right: 0; }
+.tire-labels-right .tire-state { left: 0; }
+.tire.worried .tire-psi { color: var(--coral-mid); }
+.tire.unknown .tire-psi { color: var(--muted); }
+
+/* The drawing. */
+.tires-body { fill: var(--truck-paint); stroke: var(--truck-line); stroke-width: 2; stroke-linejoin: round; }
+.tires-roof { fill: var(--truck-roof); }
+.tires-bed { fill: var(--truck-bed); }
+.tires-glass { fill: var(--truck-glass); }
+.tires-lamp { fill: var(--headlight); }
+.tires-tail { fill: var(--coral-mid); }
+.tires-shadow { fill: var(--tile-shadow); }
+.tires-mirror { fill: var(--truck-paint); stroke: var(--truck-line); stroke-width: 1.5; }
+.tires-hood,
+.tires-rib { fill: none; stroke: var(--truck-line); stroke-width: 1.5; stroke-linecap: round; opacity: 0.4; }
+.tire-wheel { fill: var(--tire-rubber); stroke: var(--tire-edge); stroke-width: 1.5; }
+.tire-ring { fill: none; stroke: var(--coral); stroke-width: 2; opacity: 0; }
+.tire-glow { fill: none; stroke: var(--mint-bar); stroke-width: 2.5; opacity: 0; }
+.tire-spot.worried .tire-wheel { stroke: var(--coral); stroke-width: 2; }
+.tire-spot.worried .tire-ring { opacity: 0.55; }
+.tire-spot.unknown .tire-wheel { opacity: 0.45; }

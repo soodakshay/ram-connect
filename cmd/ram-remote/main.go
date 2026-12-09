@@ -1,0 +1,128 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"os"
+	"time"
+
+	"ram-remote/internal/config"
+	"ram-remote/internal/server"
+	"ram-remote/internal/store"
+	"ram-remote/internal/streetmap"
+	"ram-remote/internal/truck"
+	"ram-remote/internal/uconnect"
+	"ram-remote/internal/warmup"
+	"ram-remote/web"
+)
+
+// Ram's services usually answer in a second or two; this stops a hung call
+// from holding a request forever.
+const ramTimeout = 30 * time.Second
+
+// A tile is tens of kilobytes; one that takes longer than this isn't coming.
+const tileTimeout = 15 * time.Second
+
+// main only wires the pieces from internal/ together and starts the server.
+func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	settings, err := config.Load(os.Getenv)
+	if err != nil {
+		logger.Error("ram-remote can't start", "error", err)
+		os.Exit(1)
+	}
+
+	state := openState(settings, logger)
+
+	ramClient := &http.Client{Timeout: ramTimeout}
+	authenticator := uconnect.NewAuthenticator(uconnect.RamUS, ramClient)
+	ramSession := uconnect.NewSessionKeeper(authenticator, uconnect.SystemClock{}, state, logger)
+	if restored, err := ramSession.Restore(context.Background()); err != nil {
+		logger.Error("Couldn't restore the Ram session; sign in again", "error", err)
+	} else if restored {
+		logger.Info("Picked up the Ram session saved before the restart")
+	}
+	vehicleAPI := uconnect.NewVehicleAPI(uconnect.RamUS, ramClient, uconnect.SystemClock{})
+	mapMaker, err := streetmap.NewMaker(&http.Client{Timeout: tileTimeout}, settings.MapTileURL,
+		settings.MapUserAgent, uconnect.SystemClock{})
+	if err != nil {
+		logger.Error("ram-remote can't start: check RAM_REMOTE_MAP_TILE_URL", "error", err)
+		os.Exit(1)
+	}
+	ramTruck := truck.New(ramSession, vehicleAPI, state, mapMaker)
+	ramTruck.ReadExtrasWith(vehicleAPI, uconnect.SystemClock{})
+	ramTruck.WatchBattery(state, uconnect.SystemClock{}, logger)
+	ramTruck.WatchFuel(state, uconnect.SystemClock{}, logger)
+	ramTruck.KeepActivity(vehicleAPI, state, uconnect.SystemClock{}, logger)
+	ramTruck.KeepPlates(state)
+	ramTruck.KeepTripTags(state)
+	ramTruck.KeepService(state, uconnect.SystemClock{})
+	warmups := scheduleWarmups(settings, ramTruck, state, logger)
+
+	httpServer := &http.Server{
+		Addr:              settings.ListenAddress,
+		Handler:           server.New(ramSession, truckWithWarmups{ramTruck, warmups}, state, web.Files, logger),
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
+	logger.Info("ram-remote is up", "address", settings.ListenAddress, "keeps_state", settings.KeepsState())
+	logger.Warn("plain HTTP and no Tailscale checks yet: only the cookie from signing in guards the truck. " +
+		"From other devices, use this machine's Tailscale IP so the password and cookie travel encrypted")
+	if err := httpServer.ListenAndServe(); err != nil {
+		logger.Error("ram-remote stopped", "error", err)
+		os.Exit(1)
+	}
+}
+
+// appState is everything the server keeps: devices, the Ram session and
+// trips. *store.Postgres and *store.Memory both are one.
+type appState interface {
+	server.DeviceStore
+	uconnect.SessionStore
+	truck.TripStore
+	truck.BatteryStore
+	truck.FuelStore
+	truck.CommandLog
+	truck.PlateStore
+	truck.TripTagStore
+	truck.ServiceStore
+	warmup.Store
+}
+
+// truckWithWarmups is the truck and its morning warm-up plan, which the
+// server reaches through the same interface.
+type truckWithWarmups struct {
+	*truck.Truck
+	*warmup.Scheduler
+}
+
+// scheduleWarmups starts the warm-up scheduler. Nothing tells it the
+// outside temperature yet (Ram's status has none), so it skips every
+// warm-up; and unless RAM_REMOTE_WARMUP_SENDS is on it never sends.
+func scheduleWarmups(settings config.Config, ramTruck *truck.Truck, state appState, logger *slog.Logger) *warmup.Scheduler {
+	scheduler := warmup.New(warmup.Parts{
+		Truck: ramTruck, Store: state, Clock: warmup.SystemClock{}, Sends: settings.WarmupSends, Logger: logger,
+	})
+	if settings.WarmupSends {
+		logger.Warn("RAM_REMOTE_WARMUP_SENDS is on: the morning warm-up may start the truck by itself")
+	}
+	go scheduler.Run(context.Background())
+	return scheduler
+}
+
+// openState uses Postgres when a database is set (the listen address is
+// 0.0.0.0:8080 by default, the owner's call, Dec 8). Without one everything is
+// kept in memory and lost on restart.
+func openState(settings config.Config, logger *slog.Logger) appState {
+	if !settings.KeepsState() {
+		logger.Warn("no RAM_REMOTE_DATABASE_URL: sign-ins and trips are kept in memory and lost on restart")
+		return store.NewMemory()
+	}
+	postgres, err := store.OpenPostgres(context.Background(), settings.DatabaseURL, settings.SealingKey)
+	if err != nil {
+		logger.Error("Couldn't open the database (for local runs, start it with `make db`)", "error", err)
+		os.Exit(1)
+	}
+	return postgres
+}

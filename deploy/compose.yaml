@@ -1,0 +1,44 @@
+# ram-remote with its own Postgres, for trying it out: `make up`.
+# The database password and the sealing key come from
+# ~/.config/ram-remote/compose.env (mode 0600), which `make up` writes on
+# its first run. Nothing secret is in this file.
+name: ram-remote
+
+services:
+  postgres:
+    # The same major version the store specs run against.
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ram_remote
+      POSTGRES_DB: ram_remote
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make up, which writes ~/.config/ram-remote/compose.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ram_remote -d ram_remote"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    # No ports: only ram-remote talks to it, over the compose network.
+
+  ram-remote:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: ram-remote:dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # The password is hex, so it needs no escaping in the URL.
+      RAM_REMOTE_DATABASE_URL: postgres://ram_remote:${POSTGRES_PASSWORD}@postgres:5432/ram_remote?sslmode=disable
+      RAM_REMOTE_SEALING_KEY: ${RAM_REMOTE_SEALING_KEY:?run make up, which writes ~/.config/ram-remote/compose.env}
+    ports:
+      # Every interface, like `make run`, so the phone can reach it over
+      # Tailscale. RAM_REMOTE_PORT moves it if `make run` has 8080.
+      - "${RAM_REMOTE_PORT:-8080}:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

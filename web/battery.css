@@ -1,0 +1,74 @@
+/* The battery watch in the "Under the hood" card (battery.js). Colours come
+   from app.css's pairs, so dark mode follows. Nothing here moves. */
+
+.battery-watch {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--card-border);
+}
+
+.battery-watch-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: 12px;
+}
+
+.battery-trend { font-weight: 700; color: var(--ink); }
+
+.battery-spark {
+  display: block;
+  width: 100%;
+  height: 44px;
+  overflow: visible;
+}
+
+.battery-spark path { fill: none; vector-effect: non-scaling-stroke; }
+
+.battery-spark .battery-low-line {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.battery-spark .battery-line {
+  stroke: var(--mint-bar);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A zero-length line with round ends, so the dot stays round however the
+   chart is stretched. */
+.battery-spark .battery-dot {
+  stroke: var(--mint-bar);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.battery-watch.watch .battery-line,
+.battery-watch.watch .battery-dot { stroke: var(--amber-mid); }
+
+.battery-watch.low .battery-line,
+.battery-watch.low .battery-dot { stroke: var(--coral); }
+
+.battery-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+}
+
+.battery-legend-dash {
+  width: 16px;
+  border-top: 1px dashed var(--muted);
+}
+
+.battery-note { margin: 0; font-size: 13px; font-weight: 600; }
+.battery-watch.weakening .battery-note { color: var(--amber-mid); }
+.battery-watch.watch .battery-note { color: var(--amber-mid); }
+.battery-watch.low .battery-note { color: var(--coral-mid); }

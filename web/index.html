@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF7EE">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ram">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>ram-remote</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="stats.css">
+<link rel="stylesheet" href="insights.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="battery.css">
+<link rel="stylesheet" href="activity.css">
+<link rel="stylesheet" href="warmup.css">
+<link rel="stylesheet" href="tires.css">
+<link rel="stylesheet" href="plate.css">
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="pin.css">
+<link rel="stylesheet" href="mileage.css">
+<link rel="stylesheet" href="fuel.css">
+<link rel="stylesheet" href="service.css">
+<link rel="stylesheet" href="offline.css">
+<link rel="stylesheet" href="motion.css">
+<script src="early.js"></script>
+<script src="app.js" defer></script>
+<script src="stats.js" defer></script>
+<script src="insights.js" defer></script>
+<script src="extras.js" defer></script>
+<script src="battery.js" defer></script>
+<script src="activity.js" defer></script>
+<script src="warmup.js" defer></script>
+<script src="tires.js" defer></script>
+<script src="plate.js" defer></script>
+<script src="settings.js" defer></script>
+<script src="pin.js" defer></script>
+<script src="mileage.js" defer></script>
+<script src="fuel.js" defer></script>
+<script src="service.js" defer></script>
+<script src="offline.js" defer></script>
+<script src="feedback.js" defer></script>
+<script src="motion.js" defer></script>
+</head>
+<body>
+
+<!-- Popups: what happened after the user did something, fading away on
+     their own (showToast in app.js). -->
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<!-- Icons, drawn here so nothing loads from other sites. -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/><circle cx="12" cy="16" r="1"/></symbol>
+  <symbol id="i-honk" viewBox="0 0 24 24"><path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.5 7a7 7 0 0 1 0 10"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M7 6.8a7.5 7.5 0 1 0 10 0"/><path d="M12 3v8"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h10a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h14a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h7"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4v4h-4"/></symbol>
+  <symbol id="i-navigate" viewBox="0 0 24 24"><path d="M12 3l7 18-7-4-7 4z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M18.93 9.39L21.41 10.09L21.41 13.91L18.93 14.61L18.74 15.05L20 17.3L17.3 20L15.05 18.74L14.61 18.93L13.91 21.41L10.09 21.41L9.39 18.93L8.95 18.74L6.7 20L4 17.3L5.26 15.05L5.07 14.61L2.59 13.91L2.59 10.09L5.07 9.39L5.26 8.95L4 6.7L6.7 4L8.95 5.26L9.39 5.07L10.09 2.59L13.91 2.59L14.61 5.07L15.05 5.26L17.3 4L20 6.7L18.74 8.95z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.6 0-.5-.2-.9-.5-1.2-.3-.4-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.2"/><circle cx="9.5" cy="7.5" r="1.2"/><circle cx="14.5" cy="7.5" r="1.2"/><circle cx="17" cy="11" r="1.2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M15 4.5a4.5 4.5 0 0 0-4.3 5.9l-6.2 6.2a2 2 0 0 0 2.9 2.9l6.2-6.2A4.5 4.5 0 0 0 19.5 9l-2.7 2.7-2.6-.9-.9-2.6L16 5.5a4.5 4.5 0 0 0-1-1z"/></symbol>
+  <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20"/><path d="M3.5 20h12"/><path d="M7.5 8h4"/><path d="M14 11h1.5a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 0 3 0V8.5L17.5 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.3 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+</svg>
+
+<main>
+
+<section id="loading" class="screen">
+  <img class="loading-logo" src="icon.svg" alt="" width="96" height="96">
+  <p id="loading-text" class="muted center">Checking on your truck…</p>
+</section>
+
+<section id="login" class="screen" hidden>
+  <div class="hero">
+    <svg viewBox="0 0 200 92" aria-hidden="true">
+      <text class="zz" x="150" y="22">z</text>
+      <text class="zz zz-late" x="162" y="12">z</text>
+      <ellipse class="ground" cx="102" cy="85" rx="84" ry="4" fill="#D6E6F2"/>
+      <rect class="art-paint" x="16" y="42" width="80" height="30" rx="10" fill="#F0997B"/>
+      <rect class="art-paint" x="84" y="16" width="58" height="56" rx="16" fill="#F0997B"/>
+      <rect class="art-paint" x="128" y="40" width="58" height="32" rx="14" fill="#F0997B"/>
+      <rect class="art-glass" x="94" y="24" width="38" height="20" rx="7" fill="#EAF6FF"/>
+      <rect class="art-stripe" x="20" y="44" width="66" height="6" rx="3" fill="#F5C4B3"/>
+      <path class="art-smile" d="M172 52 Q178 56 184 52" stroke="#993C1D" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path class="art-smile" d="M166 63 Q172 66 178 63" stroke="#993C1D" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle class="art-wheel" cx="52" cy="72" r="13" fill="#4A3B35"/><circle class="art-hub" cx="52" cy="72" r="5" fill="#F1E4D3"/>
+      <circle class="art-wheel" cx="156" cy="72" r="13" fill="#4A3B35"/><circle class="art-hub" cx="156" cy="72" r="5" fill="#F1E4D3"/>
+    </svg>
+  </div>
+
+  <h1>Hi there</h1>
+  <p class="muted">Sign in with your Ram account to wake up the truck.</p>
+
+  <p id="login-notice" class="notice" role="status" hidden></p>
+
+  <form id="login-form" class="card">
+    <label>Email
+      <input name="email" type="email" autocomplete="username" required>
+    </label>
+    <label>Password
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button type="submit" class="primary">Sign in</button>
+  </form>
+
+  <p class="fineprint">Your password is used once to sign in and is never saved.</p>
+</section>
+
+<section id="home" class="screen home" hidden>
+  <div class="column column-main">
+    <header class="home-head">
+      <div>
+        <p id="greeting" class="muted">Hello</p>
+        <h1 id="truck-name">Your truck</h1>
+      </div>
+      <div class="home-head-actions">
+        <button id="dark-mode" type="button" role="switch" aria-checked="false" aria-label="Dark mode" class="theme-switch">
+          <span class="switch" aria-hidden="true">
+            <span class="switch-knob">
+              <svg class="icon theme-icon-sun"><use href="#i-sun"/></svg>
+              <svg class="icon theme-icon-moon"><use href="#i-moon"/></svg>
+            </span>
+          </span>
+        </button>
+        <button id="refresh" type="button" class="round" aria-label="Check on the truck">
+          <svg class="icon"><use href="#i-refresh"/></svg>
+        </button>
+        <button id="open-settings" type="button" class="round" aria-label="Settings">
+          <svg class="icon"><use href="#i-gear"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Shown while ram-remote can't be reached (offline.js): home is the
+         copy kept on this device, and commands wait. -->
+    <div id="offline-banner" class="offline-banner" role="status" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-offline"/></svg>
+      <div class="offline-words">
+        <p id="offline-title" class="offline-title">Offline</p>
+        <p class="offline-hint">Can't send commands offline. Trying again by itself.</p>
+      </div>
+    </div>
+
+    <div id="home-hero" class="hero home-hero">
+      <div id="truck-stage" class="truck-stage">
+        <img id="truck-photo" class="truck-photo" alt="Your truck" hidden>
+        <svg id="truck-art" viewBox="0 0 200 92" aria-hidden="true">
+          <circle cx="40" cy="14" r="2" fill="#fff"/><circle cx="120" cy="8" r="2.5" fill="#fff"/><circle cx="170" cy="20" r="2" fill="#fff"/>
+          <circle class="puff" cx="12" cy="62" r="5" fill="#fff"/><circle class="puff puff-late" cx="6" cy="54" r="4" fill="#fff"/>
+          <ellipse class="ground" cx="102" cy="85" rx="84" ry="4" fill="#D6E6F2"/>
+          <rect class="art-paint" x="16" y="42" width="80" height="30" rx="10" fill="#F0997B"/>
+          <rect class="truck-bumper" x="11" y="66" width="32" height="8" rx="4"/>
+          <rect class="art-paint" x="84" y="16" width="58" height="56" rx="16" fill="#F0997B"/>
+          <rect class="art-paint" x="128" y="40" width="58" height="32" rx="14" fill="#F0997B"/>
+          <rect class="art-glass" x="94" y="24" width="38" height="20" rx="7" fill="#EAF6FF"/>
+          <rect class="art-stripe" x="20" y="44" width="66" height="6" rx="3" fill="#F5C4B3"/>
+          <circle class="headlight" cx="178" cy="52" r="5"/>
+          <path class="art-smile" d="M166 62 Q172 67 178 62" stroke="#993C1D" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <circle class="art-wheel" cx="52" cy="72" r="13" fill="#4A3B35"/><circle class="art-hub" cx="52" cy="72" r="5" fill="#F1E4D3"/>
+          <circle class="art-wheel" cx="156" cy="72" r="13" fill="#4A3B35"/><circle class="art-hub" cx="156" cy="72" r="5" fill="#F1E4D3"/>
+        </svg>
+        <span id="plate-mount" class="plate-mount" hidden></span>
+      </div>
+      <button id="plate-hero" type="button" class="plate-hero" aria-label="Add your licence plate" hidden>
+        <span id="plate-hero-hint" class="plate-hero-hint">+ Plate</span>
+      </button>
+    </div>
+
+    <form id="plate-place-card" class="card plate-card plate-place-card home-plate" hidden>
+      <div class="plate-card-head">
+        <p class="card-title">Put the plate on the truck</p>
+        <p class="muted">Drag it onto the bumper, then size and angle it to match.</p>
+      </div>
+      <label class="plate-slider">Size
+        <input id="plate-place-size" type="range" min="0.03" max="0.5" step="0.005">
+      </label>
+      <label class="plate-slider">Turn
+        <input id="plate-place-turn" type="range" min="-70" max="70" step="1">
+      </label>
+      <label class="plate-slider">Tilt
+        <input id="plate-place-tilt" type="range" min="-30" max="30" step="0.5">
+      </label>
+      <button id="plate-place-reset" type="button" class="secondary plate-place-reset">Back to where the app guessed</button>
+      <div class="plate-card-actions">
+        <button id="plate-place-cancel" type="button" class="secondary">Cancel</button>
+        <button id="plate-place-save" type="submit" class="primary">Save spot</button>
+      </div>
+    </form>
+
+    <div class="home-mood">
+      <p id="mood" class="mood">Waking up…</p>
+      <p id="last-report" class="muted center"></p>
+    </div>
+
+    <form id="plate-card" class="card plate-card home-plate" hidden>
+      <div class="plate-card-head">
+        <p id="plate-card-title" class="card-title">Add your licence plate?</p>
+        <p id="plate-card-hint" class="muted">It goes on the truck's picture. Change it any time by tapping the truck.</p>
+      </div>
+      <div id="plate-preview" class="plate-preview" aria-hidden="true"></div>
+      <label class="plate-field-label">Licence plate
+        <input id="plate-input" name="plate" type="text" maxlength="9" autocapitalize="characters"
+               autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="ABCD 123">
+      </label>
+      <button id="plate-place" type="button" class="secondary plate-place-open" hidden>Move it on the truck</button>
+      <div class="plate-card-actions">
+        <button id="plate-later" type="button" class="secondary plate-later">Not now</button>
+        <button id="plate-save" type="submit" class="primary plate-save">Save</button>
+      </div>
+    </form>
+
+    <button id="start" type="button" class="hold home-start" data-action="start">
+      <span class="hold-fill" aria-hidden="true"></span>
+      <span class="hold-body">
+        <span class="hold-knob"><svg class="icon"><use href="#i-power"/></svg></span>
+        <span>
+          <span id="start-label" class="hold-label">Hold to start</span>
+          <span id="start-hint" class="hold-hint">Hold for a second</span>
+        </span>
+      </span>
+    </button>
+
+    <div class="tiles home-tiles">
+      <button type="button" class="tile tile-lock" data-action="lock">
+        <svg class="icon"><use href="#i-lock"/></svg><span class="tile-label">Lock</span>
+        <span id="door-state" class="tile-state" hidden></span>
+      </button>
+      <button type="button" class="tile tile-unlock" data-action="unlock">
+        <svg class="icon"><use href="#i-unlock"/></svg><span class="tile-label">Unlock</span>
+      </button>
+      <button type="button" class="tile tile-honk" data-action="honk">
+        <svg class="icon"><use href="#i-honk"/></svg><span class="tile-label">Honk &amp; flash</span>
+      </button>
+      <button type="button" class="tile tile-locate" data-action="locate">
+        <svg class="icon"><use href="#i-locate"/></svg><span class="tile-label">Locate</span>
+      </button>
+    </div>
+
+    <div id="warmup-card" class="card warmup-card home-warmup" hidden>
+      <div class="warmup-head">
+        <div>
+          <p class="muted warmup-kicker">Mornings</p>
+          <p class="card-title">Warm-up</p>
+        </div>
+        <button id="warmup-switch" type="button" role="switch" aria-checked="false" class="warmup-switch"
+                aria-label="Start the truck on cold mornings">
+          <span class="switch" aria-hidden="true"><span class="switch-knob"></span></span>
+        </button>
+      </div>
+      <p id="warmup-summary" class="warmup-summary"></p>
+      <p id="warmup-practice" class="warmup-note" hidden>Practice mode: the server won't start the truck until sending is switched on.</p>
+      <p id="warmup-no-temperature" class="warmup-note warmup-note-info" hidden>Ram doesn't say how cold it is outside, so for now every warm-up is skipped.</p>
+      <div id="warmup-settings" class="warmup-settings" hidden>
+        <label class="warmup-row">
+          <span class="muted">Start at</span>
+          <input id="warmup-time" class="warmup-time" type="time" required>
+        </label>
+        <div id="warmup-days" class="warmup-days" role="group" aria-label="Days"></div>
+        <div class="warmup-row">
+          <span class="muted">Only when it's colder than</span>
+          <span class="warmup-stepper">
+            <button id="warmup-colder" type="button" class="warmup-step" aria-label="Colder">−</button>
+            <output id="warmup-threshold" class="warmup-threshold" aria-live="polite"></output>
+            <button id="warmup-warmer" type="button" class="warmup-step" aria-label="Warmer">+</button>
+          </span>
+        </div>
+      </div>
+      <p id="warmup-next" class="muted warmup-status" hidden></p>
+      <p id="warmup-last" class="muted warmup-status" hidden></p>
+      <div id="warmup-save-row" class="warmup-save-row" hidden>
+        <span id="warmup-unsaved" class="muted warmup-status"></span>
+        <button id="warmup-save" type="button" class="pill-button warmup-save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="column column-side">
+    <div id="recalls-card" class="card recalls-card home-recalls" hidden>
+      <div class="recalls-head">
+        <svg class="icon"><use href="#i-alert"/></svg>
+        <p id="recalls-title" class="card-title">Open recall</p>
+      </div>
+      <p class="recalls-kicker">A Ram dealer fixes these for free. Tap one to see what it's about.</p>
+      <div id="recall-list" class="recall-list"></div>
+    </div>
+
+    <div class="card map-card home-map">
+      <div class="map-view">
+        <svg id="map-art" class="map-art" viewBox="0 0 170 100" aria-hidden="true">
+          <rect class="map-ground" width="170" height="100" fill="#EEEDFE"/>
+          <path class="map-road" d="M0 26 H170 M0 76 H170 M36 0 V100 M126 0 V100" stroke="#fff" stroke-width="6"/>
+          <path class="map-road" d="M0 54 Q60 44 85 56 T170 48" stroke="#fff" stroke-width="10" fill="none"/>
+          <rect class="map-park" x="46" y="32" width="30" height="16" rx="6" fill="#E1F5EE"/>
+          <rect class="map-park" x="134" y="82" width="30" height="14" rx="6" fill="#E1F5EE"/>
+          <ellipse cx="85" cy="68" rx="9" ry="3" fill="#AFA9EC"/>
+          <path d="M85 38 a11 11 0 0 1 11 11 c0 8 -11 19 -11 19 s-11 -11 -11 -19 a11 11 0 0 1 11 -11z" fill="#D85A30"/>
+          <circle cx="85" cy="49" r="4.5" fill="#fff"/>
+        </svg>
+        <img id="map-photo" class="map-photo" alt="Street map around the truck" hidden>
+        <div id="map-marker" class="map-marker" hidden>
+          <span class="map-pulse"></span>
+          <svg class="map-pin" viewBox="0 0 24 32" aria-hidden="true">
+            <path class="map-pin-body" d="M12 1a11 11 0 0 1 11 11c0 8-11 19-11 19S1 20 1 12A11 11 0 0 1 12 1z"/>
+            <circle class="map-pin-dot" cx="12" cy="12" r="4.5"/>
+          </svg>
+        </div>
+        <a id="map-credit" class="map-credit" href="https://www.openstreetmap.org/copyright"
+           target="_blank" rel="noopener noreferrer" hidden>© OpenStreetMap contributors</a>
+      </div>
+      <div class="map-footer">
+        <div>
+          <p id="where" class="card-title">Where it's parked</p>
+          <p id="where-when" class="muted">Tap Locate to find it</p>
+        </div>
+        <a id="open-map" class="round round-lavender" href="#" target="_blank" rel="noopener noreferrer"
+           aria-label="Open in Maps" hidden>
+          <svg class="icon"><use href="#i-navigate"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <div id="trip-card" class="card trip-card home-trip" hidden>
+      <div class="trip-head">
+        <span class="round round-mint" aria-hidden="true"><svg class="icon"><use href="#i-route"/></svg></span>
+        <div class="trip-head-text">
+          <p class="muted trip-kicker">Last drive</p>
+          <p id="trip-when" class="card-title trip-when"></p>
+          <p id="trip-places" class="trip-places" hidden></p>
+        </div>
+        <button id="trip-open" type="button" class="round" aria-label="See this drive on a map">
+          <svg class="icon"><use href="#i-forward"/></svg>
+        </button>
+      </div>
+      <div class="trip-stats">
+        <p><span id="trip-distance" class="trip-value">–</span><span class="muted trip-label">distance</span></p>
+        <p><span id="trip-duration" class="trip-value">–</span><span class="muted trip-label">on the road</span></p>
+        <p><span id="trip-fuel" class="trip-value">–</span><span class="muted trip-label">fuel</span></p>
+      </div>
+      <div class="trip-foot">
+        <p id="trip-speeds" class="muted trip-speeds"></p>
+        <button id="all-trips" type="button" class="pill-button pill-mint">All trips</button>
+      </div>
+    </div>
+
+    <!-- What fuel cost this month, and a nudge to price a fill-up (fuel.js). -->
+    <div id="fuel-card" class="card fuel-card home-fuel" hidden>
+      <button id="fuel-open" type="button" class="fuel-card-head" aria-label="Fuel spending: see every fill-up">
+        <span class="round round-coral fuel-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-fuel"/></svg></span>
+        <span class="fuel-card-text">
+          <span class="muted fuel-kicker">Fuel this month</span>
+          <span id="fuel-spend" class="card-title fuel-spend" data-count-up>–</span>
+          <span id="fuel-per100" class="muted fuel-per100"></span>
+        </span>
+        <svg class="icon fuel-card-go" aria-hidden="true"><use href="#i-forward"/></svg>
+      </button>
+      <form id="fuel-ask" class="fuel-ask" hidden>
+        <p id="fuel-ask-text" class="fuel-ask-text"></p>
+        <div id="fuel-ask-kind" class="segmented segmented-two" role="radiogroup" aria-label="What you're entering">
+          <button type="button" role="radio" aria-checked="true" data-kind="litre">Per litre</button>
+          <button type="button" role="radio" aria-checked="false" data-kind="total">Total paid</button>
+        </div>
+        <div class="fuel-ask-row">
+          <label class="fuel-money"><span id="fuel-ask-label">Price per litre</span>
+            <input id="fuel-ask-amount" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="1.55" required>
+          </label>
+          <button type="submit" class="primary fuel-ask-save">Save</button>
+        </div>
+        <button id="fuel-ask-dismiss" type="button" class="link-button">That wasn't a fill-up</button>
+      </form>
+    </div>
+
+    <!-- A service coming due, with "Done it" and "Later" (service.js). Only
+         shown while something is due soon, due or overdue. -->
+    <div id="service-card" class="card service-card home-service" hidden>
+      <button id="service-open" type="button" class="service-card-head" aria-label="Service reminders: see every item">
+        <span id="service-card-icon" class="round service-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-wrench"/></svg></span>
+        <span class="service-card-text">
+          <span class="muted service-kicker">Service</span>
+          <span id="service-card-title" class="card-title service-card-title"></span>
+          <span id="service-card-detail" class="muted service-card-detail" data-count-up></span>
+        </span>
+        <svg class="icon service-card-go" aria-hidden="true"><use href="#i-forward"/></svg>
+      </button>
+      <div class="service-card-actions">
+        <button id="service-card-later" type="button" class="secondary">Later</button>
+        <button id="service-card-done" type="button" class="primary">Done it</button>
+      </div>
+    </div>
+
+    <!-- Opens the recent activity list (activity.js). -->
+    <button id="open-activity" type="button" class="card activity-entry home-activity">
+      <span class="round round-lavender" aria-hidden="true"><svg class="icon"><use href="#i-activity"/></svg></span>
+      <span class="activity-entry-text">
+        <span class="card-title">Recent activity</span>
+        <span class="muted">Commands sent, and how they went</span>
+      </span>
+      <svg class="icon activity-entry-go" aria-hidden="true"><use href="#i-forward"/></svg>
+    </button>
+
+    <div class="card air-card home-air">
+      <div class="air-row">
+        <div>
+          <p class="muted air-kicker">Cabin</p>
+          <p id="air-title" class="card-title air-title">Air it out</p>
+        </div>
+        <button id="vent" type="button" class="pill-button" data-action="vent" aria-label="Ventilate the cabin">
+          <svg class="icon"><use href="#i-wind"/></svg><span class="tile-label">Vent</span>
+        </button>
+      </div>
+      <p class="muted air-kicker">Seats and wheel warm up by themselves when it's cold</p>
+    </div>
+
+    <div class="card gauges home-gauges">
+      <div class="gauge-row">
+        <span class="muted">Fuel</span>
+        <span id="fuel-text" class="gauge-value">–</span>
+      </div>
+      <div class="fuel-bar"><div id="fuel-fill" class="fuel-fill"></div></div>
+      <p id="odometer" class="muted odometer"></p>
+      <div id="vin-row" class="gauge-row" hidden>
+        <span class="muted">VIN</span>
+        <span id="vin" class="vin"></span>
+      </div>
+      <div id="plate-row" class="gauge-row plate-row" hidden>
+        <span class="muted">Plate</span>
+        <button id="plate-row-button" type="button" class="plate-row-button" aria-label="Add your licence plate">Add your plate</button>
+      </div>
+    </div>
+
+    <div id="tires-card" class="card tires-card home-tires" hidden>
+      <div class="tires-head">
+        <p class="card-title">Tires</p>
+        <span id="tires-when" class="muted tires-when"></span>
+      </div>
+      <p id="tires-text" class="tires-summary">–</p>
+      <div class="tires-stage">
+        <ul class="tire-labels tire-labels-left">
+          <li id="tire-frontLeft" class="tire tire-front"><span class="tire-name">Front left</span><span class="tire-reading"><span class="tire-psi" data-count-up>–</span><span class="tire-unit">psi</span></span><span class="tire-state" hidden></span></li>
+          <li id="tire-rearLeft" class="tire tire-rear"><span class="tire-name">Rear left</span><span class="tire-reading"><span class="tire-psi" data-count-up>–</span><span class="tire-unit">psi</span></span><span class="tire-state" hidden></span></li>
+        </ul>
+        <svg class="tires-truck" viewBox="0 0 100 200" role="img" aria-labelledby="tires-truck-title">
+          <title id="tires-truck-title">The truck from above, with its four tires</title>
+          <g class="tire-spot tire-spot-frontLeft" data-tire="frontLeft"><rect class="tire-ring" x="9" y="30" width="20" height="38" rx="8"/><rect class="tire-wheel" x="13" y="34" width="12" height="30" rx="5"/><rect class="tire-glow" x="13" y="34" width="12" height="30" rx="5"/></g>
+          <g class="tire-spot tire-spot-frontRight" data-tire="frontRight"><rect class="tire-ring" x="71" y="30" width="20" height="38" rx="8"/><rect class="tire-wheel" x="75" y="34" width="12" height="30" rx="5"/><rect class="tire-glow" x="75" y="34" width="12" height="30" rx="5"/></g>
+          <g class="tire-spot tire-spot-rearLeft" data-tire="rearLeft"><rect class="tire-ring" x="9" y="134" width="20" height="38" rx="8"/><rect class="tire-wheel" x="13" y="138" width="12" height="30" rx="5"/><rect class="tire-glow" x="13" y="138" width="12" height="30" rx="5"/></g>
+          <g class="tire-spot tire-spot-rearRight" data-tire="rearRight"><rect class="tire-ring" x="71" y="134" width="20" height="38" rx="8"/><rect class="tire-wheel" x="75" y="138" width="12" height="30" rx="5"/><rect class="tire-glow" x="75" y="138" width="12" height="30" rx="5"/></g>
+          <rect class="tires-shadow" x="21" y="12" width="62" height="184" rx="18"/>
+          <path class="tires-body" pathLength="1" d="M40 8 H60 Q80 8 80 30 V178 Q80 192 66 192 H34 Q20 192 20 178 V30 Q20 8 40 8 Z"/>
+          <g class="tires-details">
+            <rect class="tires-mirror" x="13" y="69" width="9" height="7" rx="3"/>
+            <rect class="tires-mirror" x="78" y="69" width="9" height="7" rx="3"/>
+            <ellipse class="tires-lamp" cx="31" cy="13" rx="6" ry="2.5"/>
+            <ellipse class="tires-lamp" cx="69" cy="13" rx="6" ry="2.5"/>
+            <path class="tires-hood" d="M36 22 Q50 18 64 22"/>
+            <path class="tires-glass" d="M27 58 Q50 49 73 58 L70 75 Q50 70 30 75 Z"/>
+            <rect class="tires-roof" x="29" y="78" width="42" height="32" rx="7"/>
+            <rect class="tires-glass" x="31" y="113" width="38" height="6" rx="3"/>
+            <rect class="tires-bed" x="27" y="124" width="46" height="60" rx="7"/>
+            <path class="tires-rib" d="M35 132 V176 M50 132 V176 M65 132 V176"/>
+            <rect class="tires-tail" x="24" y="186" width="10" height="3" rx="1.5"/>
+            <rect class="tires-tail" x="66" y="186" width="10" height="3" rx="1.5"/>
+          </g>
+        </svg>
+        <ul class="tire-labels tire-labels-right">
+          <li id="tire-frontRight" class="tire tire-front"><span class="tire-name">Front right</span><span class="tire-reading"><span class="tire-psi" data-count-up>–</span><span class="tire-unit">psi</span></span><span class="tire-state" hidden></span></li>
+          <li id="tire-rearRight" class="tire tire-rear"><span class="tire-name">Rear right</span><span class="tire-reading"><span class="tire-psi" data-count-up>–</span><span class="tire-unit">psi</span></span><span class="tire-state" hidden></span></li>
+        </ul>
+      </div>
+      <p id="tires-spread" class="muted tires-spread" hidden></p>
+      <div id="trailer-tires" class="trailer-tires" hidden>
+        <div class="gauge-row">
+          <span class="muted">Trailer</span>
+          <span id="trailer-tires-text" class="gauge-value">–</span>
+        </div>
+        <div id="trailer-tire-list" class="tires"></div>
+      </div>
+    </div>
+
+    <div id="health-card" class="card health-card home-health" hidden>
+      <div class="gauge-row">
+        <p class="card-title">Under the hood</p>
+        <span id="health-when" class="muted health-when"></span>
+      </div>
+      <dl id="health-list" class="health-list"></dl>
+      <!-- The battery's last month, filled in by battery.js. -->
+      <div id="battery-watch" class="battery-watch" hidden>
+        <div class="battery-watch-head">
+          <span id="battery-since" class="muted"></span>
+          <span id="battery-trend" class="battery-trend"></span>
+        </div>
+        <svg id="battery-spark" class="battery-spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-labelledby="battery-spark-label"><title id="battery-spark-label"></title></svg>
+        <p id="battery-legend" class="battery-legend muted"><span class="battery-legend-dash" aria-hidden="true"></span><span id="battery-legend-text"></span></p>
+        <p id="battery-note" class="battery-note" hidden></p>
+      </div>
+      <p id="health-checks" class="gauge-value" hidden></p>
+      <p id="alarm-line" class="gauge-value" hidden></p>
+      <p id="tracking-line" class="gauge-value worried" hidden></p>
+      <p id="recalls-line" class="gauge-value recalls-line" hidden></p>
+    </div>
+  </div>
+
+</section>
+
+<!-- Settings: how the app looks on this device, and signing out (settings.js). -->
+<section id="settings" class="screen settings" hidden>
+  <header class="trips-head">
+    <button id="settings-back" type="button" class="round" aria-label="Back to the truck">
+      <svg class="icon"><use href="#i-back"/></svg>
+    </button>
+    <h1>Settings</h1>
+  </header>
+
+  <h2 class="settings-group-title" id="settings-app-title">App</h2>
+  <div class="settings-group" role="group" aria-labelledby="settings-app-title">
+    <button id="settings-themes" type="button" class="settings-row">
+      <span class="settings-row-icon settings-icon-coral"><svg class="icon"><use href="#i-palette"/></svg></span>
+      <span class="settings-row-label">Themes</span>
+      <span class="settings-row-value">
+        <span id="settings-theme-name">Sunrise</span>
+        <span id="settings-theme-swatch" class="theme-swatch" data-palette="sunrise" aria-hidden="true"><i></i><i></i><i></i></span>
+      </span>
+      <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-forward"/></svg>
+    </button>
+    <div class="settings-row settings-row-stacked">
+      <span class="settings-row-top">
+        <span class="settings-row-icon settings-icon-lavender"><svg class="icon"><use href="#i-moon"/></svg></span>
+        <span class="settings-row-label" id="appearance-title">Appearance</span>
+      </span>
+      <div id="appearance-choices" class="segmented" role="radiogroup" aria-labelledby="appearance-title">
+        <button type="button" role="radio" data-appearance="light">Light</button>
+        <button type="button" role="radio" data-appearance="dark">Dark</button>
+        <button type="button" role="radio" data-appearance="phone">Match phone</button>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="settings-group-title" id="settings-mileage-title">Mileage log</h2>
+  <div class="settings-group" role="group" aria-labelledby="settings-mileage-title">
+    <div class="settings-row settings-row-stacked">
+      <span class="settings-row-top">
+        <span class="settings-row-icon settings-icon-mint"><svg class="icon"><use href="#i-route"/></svg></span>
+        <span class="settings-row-label">Export a spreadsheet</span>
+      </span>
+      <label class="mileage-field">Period
+        <select id="mileage-period"></select>
+      </label>
+      <div id="mileage-only" class="segmented segmented-two" role="radiogroup" aria-label="Which trips">
+        <button type="button" role="radio" aria-checked="true" data-only="work">Work trips</button>
+        <button type="button" role="radio" aria-checked="false" data-only="all">All trips</button>
+      </div>
+      <button id="mileage-download" type="button" class="primary mileage-download">Get the spreadsheet</button>
+      <p class="muted mileage-hint">Date, places, purpose and km for each trip, with totals. It shows where the truck went, so keep it somewhere private.</p>
+    </div>
+  </div>
+
+  <h2 class="settings-group-title" id="settings-fuel-title">Fuel</h2>
+  <form id="fuel-settings" class="settings-group" aria-labelledby="settings-fuel-title">
+    <div class="settings-row settings-row-stacked">
+      <span class="settings-row-top">
+        <span class="settings-row-icon settings-icon-coral"><svg class="icon"><use href="#i-fuel"/></svg></span>
+        <span class="settings-row-label">Tank and money</span>
+      </span>
+      <div class="fuel-settings-grid">
+        <label class="mileage-field">Tank size (litres)
+          <input id="fuel-tank" type="text" inputmode="decimal" autocomplete="off" placeholder="Not set">
+        </label>
+        <label class="mileage-field">Currency
+          <select id="fuel-currency"></select>
+        </label>
+      </div>
+      <p class="muted mileage-hint">With the tank size, the app works out litres from the gauge when the truck only says a percent.</p>
+      <button type="submit" class="primary fuel-settings-save">Save</button>
+    </div>
+  </form>
+
+  <h2 class="settings-group-title" id="settings-service-title">Service</h2>
+  <div class="settings-group" role="group" aria-labelledby="settings-service-title">
+    <button id="settings-service" type="button" class="settings-row">
+      <span class="settings-row-icon settings-icon-mint"><svg class="icon"><use href="#i-wrench"/></svg></span>
+      <span class="settings-row-label">Service reminders</span>
+      <span id="settings-service-value" class="settings-row-value"></span>
+      <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-forward"/></svg>
+    </button>
+  </div>
+
+  <h2 class="settings-group-title" id="settings-security-title">Security</h2>
+  <div class="settings-group" role="group" aria-labelledby="settings-security-title">
+    <button id="settings-security-pin" type="button" class="settings-row">
+      <span class="settings-row-icon pin-row-icon"><svg class="icon"><use href="#i-lock"/></svg></span>
+      <span class="settings-row-label">Ram PIN</span>
+      <span class="settings-row-value">Change</span>
+      <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-forward"/></svg>
+    </button>
+    <button id="settings-ask-pin" type="button" class="settings-row" role="switch" aria-checked="false">
+      <span class="settings-row-icon pin-row-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
+      <span class="settings-row-label">Ask for the PIN</span>
+      <span class="switch" aria-hidden="true"><span class="switch-knob"></span></span>
+    </button>
+  </div>
+
+  <h2 class="settings-group-title" id="settings-account-title">Account</h2>
+  <div class="settings-group" role="group" aria-labelledby="settings-account-title">
+    <button id="sign-out" type="button" class="settings-row settings-sign-out">Sign out</button>
+  </div>
+  <p class="muted settings-foot">Theme, appearance and the PIN prompt live on this device only.</p>
+</section>
+
+<!-- The Ram PIN, asked after signing in and changed from Settings (pin.js). -->
+<section id="pin-screen" class="screen pin-screen" hidden>
+  <header class="trips-head">
+    <button id="pin-back" type="button" class="round" aria-label="Back to settings" hidden>
+      <svg class="icon"><use href="#i-back"/></svg>
+    </button>
+    <h1 id="pin-title">Set your Ram PIN</h1>
+  </header>
+
+  <div class="card pin-card">
+    <span class="pin-badge" aria-hidden="true"><svg class="icon"><use href="#i-lock"/></svg></span>
+    <p id="pin-step" class="pin-step">Enter your PIN</p>
+    <p id="pin-why" class="muted pin-why">It's the 4-digit PIN you set in Ram's own app. Commands like Lock and Start
+      need it. The app can't change Ram's PIN; it either asks each time or uses the one kept sealed on your server.</p>
+
+    <div class="pin-entry">
+      <div class="pin-boxes" aria-hidden="true">
+        <span class="pin-box"></span><span class="pin-box"></span><span class="pin-box"></span><span class="pin-box"></span>
+      </div>
+      <input id="pin-input" class="pin-input" type="text" inputmode="numeric" maxlength="4"
+             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+             aria-labelledby="pin-step" aria-describedby="pin-why">
+      <button id="pin-show" type="button" class="round pin-show" aria-label="Show the digits" aria-pressed="false">
+        <svg class="icon pin-show-icon"><use href="#i-eye"/></svg>
+        <svg class="icon pin-hide-icon"><use href="#i-eye-off"/></svg>
+      </button>
+    </div>
+
+    <button id="pin-next" type="button" class="primary pin-next" disabled>Next</button>
+    <button id="pin-sign-out" type="button" class="pin-sign-out">Not your account? Sign out</button>
+  </div>
+</section>
+
+<!-- Themes, one card each (settings.js draws them). -->
+<section id="themes" class="screen themes" hidden>
+  <header class="trips-head">
+    <button id="themes-back" type="button" class="round" aria-label="Back to settings">
+      <svg class="icon"><use href="#i-back"/></svg>
+    </button>
+    <h1>Themes</h1>
+  </header>
+  <p class="muted">Each theme has its own colours, texture and corner shape, in light and dark.</p>
+  <div id="theme-choices" class="theme-choices" role="radiogroup" aria-label="Colour theme"></div>
+</section>
+
+<!-- Recent activity: commands sent and the truck's notifications (activity.js). -->
+<section id="activity" class="screen activity" hidden>
+  <header class="trips-head">
+    <button id="activity-back" type="button" class="round" aria-label="Back to the truck">
+      <svg class="icon"><use href="#i-back"/></svg>
+    </button>
+    <h1>Recent activity</h1>
+    <button id="activity-refresh" type="button" class="round activity-refresh" aria-label="Check for new activity">
+      <svg class="icon"><use href="#i-refresh"/></svg>
+    </button>
+  </header>
+  <p id="activity-status" class="muted center" hidden></p>
+  <div id="activity-list" class="activity-list"></div>
+</section>
+
+<!-- Fill-ups by month, what they cost, and adding one (fuel.js). -->
+<section id="fuel" class="screen fuel" hidden>
+  <header class="trips-head">
+    <button id="fuel-back" type="button" class="round" aria-label="Back to the truck">
+      <svg class="icon"><use href="#i-back"/></svg>
+    </button>
+    <h1>Fuel</h1>
+    <button id="fuel-add-open" type="button" class="pill-button pill-coral fuel-add-open">Add a fill-up</button>
+  </header>
+  <form id="fuel-add" class="card fuel-add" hidden>
+    <h2 class="fuel-section-title">Add a fill-up</h2>
+    <p class="muted fuel-hint">For one the truck's reports missed.</p>
+    <div class="fuel-add-grid">
+      <label>When<input id="fuel-add-when" type="datetime-local" required></label>
+      <label>Litres<input id="fuel-add-litres" type="text" inputmode="decimal" autocomplete="off" placeholder="60"></label>
+      <label>Price per litre<input id="fuel-add-price" type="text" inputmode="decimal" autocomplete="off" placeholder="1.55"></label>
+      <label>Or total paid<input id="fuel-add-total" type="text" inputmode="decimal" autocomplete="off" placeholder="93.00"></label>
+    </div>
+    <div class="fuel-add-actions">
+      <button id="fuel-add-cancel" type="button" class="secondary">Cancel</button>
+      <button type="submit" class="primary">Add it</button>
+    </div>
+  </form>
+  <p id="fuel-status" class="muted center" hidden></p>
+  <div id="fuel-months" class="fuel-months"></div>
+  <p class="muted fuel-method">Cost per 100 km is each drive's fuel at the price of the fill-up before it, over the distance driven.</p>
+</section>
+
+<!-- Service reminders: every item, when it's next due, and its history
+     (service.js). -->
+<section id="service" class="screen service" hidden>
+  <header class="trips-head">
+    <button id="service-back" type="button" class="round" aria-label="Back to the truck">
+      <svg class="icon"><use href="#i-back"/></svg>
+    </button>
+    <h1>Service</h1>
+    <button id="service-add-open" type="button" class="pill-button pill-mint service-add-open">Add one</button>
+  </header>
+  <p class="muted service-intro">These start at common intervals, not Ram's. Check your owner's manual and change
+    them to match.</p>
+  <form id="service-add" class="card service-form" hidden>
+    <h2 class="service-form-title">Add a reminder</h2>
+    <label>What it's for<input id="service-add-name" type="text" maxlength="40" autocomplete="off" placeholder="Wiper blades" required></label>
+    <div class="service-form-grid">
+      <label>Every (km)<input id="service-add-km" type="text" inputmode="numeric" autocomplete="off" placeholder="20,000"></label>
+      <label>Or months<input id="service-add-months" type="text" inputmode="numeric" autocomplete="off" placeholder="12"></label>
+    </div>
+    <div class="service-form-actions">
+      <button id="service-add-cancel" type="button" class="secondary">Cancel</button>
+      <button type="submit" class="primary">Add it</button>
+    </div>
+  </form>
+  <p id="service-status" class="muted center" hidden></p>
+  <div id="service-list" class="service-list"></div>
+  <p id="service-odometer" class="muted service-odometer"></p>
+</section>
+
+<section id="trips" class="screen trips" hidden>
+  <header class="trips-head">
+    <button id="trips-back" type="button" class="round" aria-label="Back to the truck">
+      <svg class="icon"><use href="#i-back"/></svg>
+    </button>
+    <h1>All trips</h1>
+  </header>
+  <!-- Driving stats from the saved trips (stats.js). -->
+  <section id="drive-stats" class="drive-stats" aria-labelledby="stats-title" hidden>
+    <div class="stats-summary">
+      <div class="stats-head">
+        <h2 id="stats-title" class="stats-title">This week</h2>
+        <div class="stats-switch" role="radiogroup" aria-label="Show stats for">
+          <button type="button" role="radio" data-period="week" aria-checked="true">Week</button>
+          <button type="button" role="radio" data-period="month" aria-checked="false">Month</button>
+          <button type="button" role="radio" data-period="year" aria-checked="false">Year</button>
+        </div>
+      </div>
+      <p id="stats-distance" class="stats-distance"></p>
+      <p id="stats-facts" class="stats-facts"></p>
+      <p id="stats-drives" class="stats-note"></p>
+    </div>
+    <figure class="stats-chart">
+      <figcaption id="stats-chart-title" class="stats-chart-title"></figcaption>
+      <div id="stats-plot" class="stats-plot"></div>
+      <p id="stats-summary-text" class="stats-hidden-text"></p>
+      <details class="stats-table">
+        <summary>Show as a table</summary>
+        <table id="stats-table"></table>
+      </details>
+    </figure>
+    <p id="stats-based-on" class="stats-based-on"></p>
+  </section>
+  <!-- This week's smoothness from the trip report's scoring (insights.js). -->
+  <section id="drive-insights" class="drive-insights" aria-labelledby="insights-title" hidden>
+    <div class="insights-head">
+      <div class="insights-gauge" aria-hidden="true">
+        <svg class="insights-ring" viewBox="0 0 44 44">
+          <circle class="insights-ring-track" cx="22" cy="22" r="18" pathLength="100"/>
+          <circle id="insights-ring-fill" class="insights-ring-fill" cx="22" cy="22" r="18" pathLength="100"/>
+        </svg>
+        <span id="insights-score" class="insights-score" data-count-up>–</span>
+      </div>
+      <div class="insights-words">
+        <h2 id="insights-title" class="insights-title">Smoothness this week</h2>
+        <p id="insights-line" class="insights-line"></p>
+        <p id="insights-trend" class="insights-trend" hidden></p>
+      </div>
+    </div>
+    <ul id="insights-facts" class="insight-chips"></ul>
+    <p class="insights-explain">Out of 100: each hard brake, launch or corner per 100&nbsp;km takes off 10. Drives under 2&nbsp;km don't count toward it.</p>
+  </section>
+  <p id="trips-status" class="muted center" hidden></p>
+  <div id="trip-list" class="trip-list"></div>
+  <p id="trips-more" class="muted center" hidden></p>
+</section>
+
+<section id="trip-detail" class="screen journey" hidden>
+  <header class="trips-head">
+    <button id="journey-back" type="button" class="round" aria-label="Back">
+      <svg class="icon"><use href="#i-back"/></svg>
+    </button>
+    <div class="journey-head-text">
+      <p id="journey-day" class="muted"></p>
+      <h1 id="journey-title"></h1>
+    </div>
+  </header>
+
+  <div class="card journey-map-card">
+    <div id="journey-map-view" class="journey-map-view">
+      <img id="journey-map" class="journey-map" alt="Map of this drive" hidden>
+      <a id="journey-credit" class="map-credit" href="https://www.openstreetmap.org/copyright"
+         target="_blank" rel="noopener noreferrer" hidden>© OpenStreetMap contributors</a>
+    </div>
+  </div>
+
+  <div class="journey-details">
+    <div class="journey-ends">
+      <div class="card journey-end">
+        <span class="journey-dot journey-dot-start" aria-hidden="true"></span>
+        <div class="journey-end-text">
+          <p id="journey-from-when" class="muted journey-end-kicker"></p>
+          <p id="journey-from" class="journey-place"></p>
+        </div>
+      </div>
+      <div class="card journey-end">
+        <span class="journey-dot journey-dot-end" aria-hidden="true"></span>
+        <div class="journey-end-text">
+          <p id="journey-to-when" class="muted journey-end-kicker"></p>
+          <p id="journey-to" class="journey-place"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card journey-stats">
+      <p><span id="journey-distance" class="trip-value">–</span><span class="muted trip-label">distance</span></p>
+      <p><span id="journey-duration" class="trip-value">–</span><span class="muted trip-label">on the road</span></p>
+      <p><span id="journey-fuel" class="trip-value">–</span><span class="muted trip-label">fuel</span></p>
+      <p><span id="journey-average" class="trip-value">–</span><span class="muted trip-label">average speed</span></p>
+      <p><span id="journey-top" class="trip-value">–</span><span class="muted trip-label">top speed</span></p>
+      <p><span id="journey-economy" class="trip-value">–</span><span class="muted trip-label">fuel economy</span></p>
+    </div>
+
+    <!-- What this drive's fuel cost (fuel.js). -->
+    <p id="journey-fuel-cost" class="card journey-fuel-cost" hidden></p>
+
+    <!-- How the drive went, from Ram's trip report (insights.js). -->
+    <div id="journey-insights" class="card journey-insights" hidden>
+      <h2 class="journey-insights-title">How it went</h2>
+      <ul id="journey-insight-chips" class="insight-chips"></ul>
+      <div id="journey-daynight" class="daynight" hidden>
+        <div class="daynight-bar" aria-hidden="true"><span id="journey-day-part" class="daynight-day"></span></div>
+        <p id="journey-daynight-text" class="daynight-text"></p>
+      </div>
+      <p id="journey-insights-missing" class="insights-missing" hidden>Not recorded: this drive was saved before the app kept Ram's notes on how it went.</p>
+    </div>
+
+    <!-- Work or personal, for the mileage log (mileage.js). -->
+    <div id="journey-purpose" class="card journey-purpose" hidden>
+      <h2 id="journey-purpose-title" class="journey-purpose-title">For the mileage log</h2>
+      <div id="journey-purpose-choices" class="segmented segmented-two" role="radiogroup" aria-labelledby="journey-purpose-title">
+        <button type="button" role="radio" aria-checked="false" data-purpose="work">Work</button>
+        <button type="button" role="radio" aria-checked="false" data-purpose="personal">Personal</button>
+      </div>
+      <p id="journey-purpose-hint" class="muted mileage-hint"></p>
+      <label class="mileage-note-label">What it was for (optional)
+        <input id="journey-purpose-note" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="Like “Site visit”">
+      </label>
+    </div>
+
+    <a id="journey-directions" class="pill-button journey-directions" href="#" target="_blank"
+       rel="noopener noreferrer" hidden>
+      <svg class="icon"><use href="#i-navigate"/></svg>Open the route in Apple Maps
+    </a>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

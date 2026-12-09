@@ -1,0 +1,9 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+.cache/
+.ssh/
+*.iso
+*.vdi
+*.vmdk
+crash.log

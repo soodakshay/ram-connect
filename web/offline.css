@@ -1,0 +1,25 @@
+/* Offline: the banner over home while ram-remote can't be reached, and
+   the commands it holds back (offline.js). A heads-up, so amber. */
+.offline-banner {
+  order: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  border: 1px solid var(--amber-border);
+  border-radius: calc(var(--theme-radius) - 4px);
+}
+/* Unfolded, it sits under the header at the top of the left column. */
+@media (min-width: 640px) {
+  .offline-banner { order: 0; }
+}
+.offline-banner .icon { flex-shrink: 0; width: 22px; height: 22px; }
+.offline-words { min-width: 0; }
+.offline-title { margin: 0; font-weight: 800; font-size: 15px; }
+.offline-hint { margin: 2px 0 0; font-size: 13px; line-height: 1.35; }
+
+/* Commands wait: they look out of reach, and a tap says why. */
+.home.offline [data-action] { opacity: 0.5; cursor: not-allowed; }
+.home.offline #trip-card { cursor: default; }
