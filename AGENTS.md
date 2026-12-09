@@ -9,8 +9,9 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   request. Never push a feature straight to `main`; direct pushes to `main`
   are blocked.
 - CI (`.github/workflows/ci.yml`) runs on every pull request: gofmt, `go vet`,
-  the unit tests with `make cover`, the JavaScript syntax check and the
-  Terraform checks. A pull request can't merge until they pass.
+  the unit tests with `make cover`, the JavaScript syntax check on the latest
+  Node LTS and the Terraform checks. A pull request can't merge until they
+  pass.
 - Keep `main` green. Fix a failing PR on its own branch; don't merge around
   a red check.
 
