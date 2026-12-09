@@ -1,0 +1,57 @@
+/* Touch ID / Face ID (passkey.js). Still, like app.css; anything that
+   moves belongs in motion.css. */
+
+.passkeys-intro {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* A lasting note, not a passing popup: it says why enrolment can't go
+   ahead here (no WebAuthn, plain HTTP, an IP address, or no Ram PIN yet). */
+.passkeys-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.passkeys-list { overflow: hidden; }
+.passkeys-empty { margin: 0; padding: 14px 16px; }
+
+.passkey-row { gap: 12px; }
+.passkey-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.passkey-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.passkey-detail { font-size: 13px; }
+
+.passkey-remove {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--coral-dark);
+  border: 1px solid var(--cream-border);
+  font-size: 14px;
+}
+
+.passkeys-add { width: 100%; }
+
+.passkeys-hint {
+  font-size: 13px;
+  line-height: 1.4;
+}

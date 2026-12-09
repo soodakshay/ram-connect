@@ -83,7 +83,7 @@ var _ = Describe("Service reminders", func() {
 		devices := &fakeDeviceStore{Memory: store.NewMemory()}
 		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
 		logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
-		handler = server.New(&fakeRamSession{}, ramTruck, devices, webFiles, logger)
+		handler = server.New(&fakeRamSession{}, ramTruck, devices, nil, webFiles, logger)
 
 		signIn := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader(goodSignIn))
 		signIn.Header.Set("Content-Type", "application/json")

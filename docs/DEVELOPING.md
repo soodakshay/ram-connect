@@ -20,6 +20,8 @@ phone (PWA) --HTTPS--> Tailscale Serve --> ram-remote (Go) --HTTPS--> Stellantis
   service, stats, mileage, warm-up and activity.
 - `internal/uconnect` is the only package that talks to Stellantis. It knows
   the login, status, trip and command shapes.
+- `internal/auth` registers and checks WebAuthn passkeys for a device, using
+  `go-webauthn/webauthn`.
 - `internal/store` keeps devices, the sealed Ram session, trips and the
   feature data. It has a Postgres implementation and an in-memory one for
   tests and quick runs.
@@ -39,7 +41,12 @@ phone (PWA) --HTTPS--> Tailscale Serve --> ram-remote (Go) --HTTPS--> Stellantis
    "ask for the PIN" setting. That PIN is used for that one command and is
    never saved. A refused typed PIN counts toward the 3-wrong-in-15-minutes
    guard but leaves the saved PIN alone.
-5. The PWA polls the command's progress, and the activity screen merges the
+5. With "ask before every command" set to a passkey, the PWA first calls
+   `/api/passkeys/assert/options` and `/api/passkeys/assert`, then sends the
+   returned single-use `passkeyToken` in the command body instead of a PIN.
+   The server spends the token, then sends the action with the sealed saved
+   PIN.
+6. The PWA polls the command's progress, and the activity screen merges the
    command log with Ram's notifications.
 
 ## Packages
@@ -55,7 +62,7 @@ phone (PWA) --HTTPS--> Tailscale Serve --> ram-remote (Go) --HTTPS--> Stellantis
 | `internal/server` | HTTP handlers, device auth, JSON errors and static files. |
 | `internal/streetmap` | OpenStreetMap tile fetching and stitching. |
 | `internal/warmup` | Warm-up plan and the once-a-minute scheduler. |
-| `internal/auth` | Placeholder for tailnet identity and passkeys. Not built. |
+| `internal/auth` | WebAuthn passkeys: enrolment, assertions and approval tokens. |
 | `web` | The PWA: HTML, CSS, JS and icons. |
 | `terraform` | A hosted Ubuntu VM with Docker, Tailscale and HTTPS. |
 
@@ -72,12 +79,16 @@ implements them; `truck` and `server` do not import `store` for behaviour.
 - The Ram session is stored only sealed (AES-256-GCM, key from
   `RAM_REMOTE_SEALING_KEY`). Trips, trip tags and service notes are sealed
   too, each with its own purpose string so one cannot be opened as another.
+- Passkey credentials are not sealed: they are public keys, scoped to the
+  device cookie's hash. The device cookie itself is never stored, only its
+  hash.
 - The sealing key and database URL never go in the repository. For Docker,
   `make up` writes `~/.config/ram-remote/compose.env` (mode 0600).
 - The device cookie is the only browser credential. It is HttpOnly,
   SameSite=Strict, and lasts 90 days.
-- Do not log the VIN, account ID, PIN, tokens or locations. Errors from
-  `uconnect` name the host, not the full URL.
+- Do not log the VIN, account ID, PIN, tokens, passkey assertions or
+  credentials, or locations. Errors from `uconnect` name the host, not the
+  full URL.
 - Tests use obviously fake VINs, PINs, tokens and places. Never call the real
   API from a test.
 
@@ -100,6 +111,49 @@ explain why in the docs.
 
 Ram is rate-sensitive. Trip pages read two at a time, and the server asks
 Ram's three progress places once per check. Do not add bursts.
+
+## Passkeys (WebAuthn)
+
+Touch ID / Face ID approval lives in `internal/auth`, `server/passkey_api.go`
+and `web/passkey.js`. It is off unless `RAM_REMOTE_PUBLIC_URL` is an HTTPS
+origin with a hostname (for example `https://ram-connect.example.ts.net`); an
+IP address is refused, and an empty value makes every passkey endpoint answer
+`passkey_unavailable`. Config keeps only the lower-case origin. The RP ID is
+the host and the origin is `scheme://host`.
+
+- A device enrols in Settings → Security → Touch ID / Face ID
+  (`POST /api/passkeys/options` then `POST /api/passkeys`), lists its
+  credentials (`GET /api/passkeys`) and removes one
+  (`DELETE /api/passkeys/{id}`).
+- "Ask before every command" is device-only (`askPasskey` in localStorage).
+  It is a prompt, not a server policy: the device cookie is still the API
+  credential, just like "Ask for the PIN". A stolen cookie is not stopped by
+  the biometric.
+- An approval is two calls: `POST /api/passkeys/assert/options?action=` starts
+  the ceremony, and `POST /api/passkeys/assert?action=` checks the assertion
+  and returns `{token, expiresAt}`. The token is 32 random bytes, lasts 60 s,
+  is single-use, and is bound to the device hash and the action. Ceremony
+  sessions last 5 minutes and are single-use.
+- `POST /api/truck/commands` takes `passkeyToken` instead of `pin`. The server
+  spends the token before sending, then uses the sealed saved PIN. The PIN is
+  never typed or sent for an approval. If the saved PIN is missing or refused,
+  the app opens the PIN screen and asks for a fresh approval.
+- The device hash is the SHA-256 of the `ram_remote_device` cookie; it is the
+  WebAuthn user handle and scopes every read and write. Signing out deletes
+  that device's passkeys; signing out elsewhere does not. Credentials live in
+  `passkeys` (migration 012) as the library's opaque JSON.
+- The sign count is saved and a clone warning rejects the approval. User
+  verification is required, only platform authenticators are offered, and no
+  token, assertion, credential or PIN is logged. Failures are
+  `passkey_unavailable`, `passkey_not_set_up`, `passkey_not_found` or
+  `passkey_rejected`, all non-401 so they never sign the app out.
+- Start and stop still need the one-second hold, and unlock its second tap.
+  Warm-up keeps using the saved PIN and never asks for a passkey.
+- Unit tests use a fake ceremony; one spec builds the real library's relying
+  party and registration options. The real finish paths (signature, user
+  presence and user verification) are not unit-tested, so enrol with a browser
+  virtual authenticator (Chrome DevTools → WebAuthn) or a real iPhone before
+  trusting a release. There is no passkey-specific web spec yet.
 
 ## The web app
 
@@ -139,9 +193,16 @@ make vet
   real embedded Postgres 17 and also runs the memory store.
 - `internal/uconnect` tests use a fake Ram cloud (`fakeRamCloud`), never the
   real API.
+- `internal/auth` tests the service with a fake WebAuthn ceremony; one spec
+  builds the real library's relying party and registration options. Store
+  specs run against both Memory and Postgres, and server specs cover the
+  passkey handlers and the command token. The real library's finish paths are
+  not unit-tested, so manual enrolment with a browser virtual authenticator or
+  a real phone is part of release checking.
 - `web/themes_test.go` checks the shipped CSS and JS: every theme has the same
   variables, no stylesheet loads anything from outside, Settings lists every
-  theme, and the text colours meet WCAG AA.
+  theme, and the text colours meet WCAG AA. There is no passkey-specific web
+  spec yet.
 - New code needs specs. If a branch is hard to reach, prefer simplifying the
   code over adding a test-only hook.
 
@@ -213,5 +274,7 @@ Postgres use `restart: always`, and the VM is built from the working tree.
 - `terraform/README.md` — hosting, redeploy and destroy.
 - `internal/server/server.go` — routes and middleware.
 - `internal/truck/truck.go` — the command path.
+- `internal/auth/service.go` — WebAuthn ceremonies and approval tokens.
+- `internal/server/passkey_api.go` — passkey endpoints.
 - `internal/store/postgres.go` — migrations and the store wiring.
 - `web/app.js` — screens, API calls, command flow and toasts.

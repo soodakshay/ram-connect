@@ -35,7 +35,7 @@ const confirmWindow = 3 * 1000;
 // Tires show in psi (the owner's call, Dec 8); Ram reports kPa.
 const kilopascalsPerPSI = 6.894757;
 
-const screens = ['loading', 'login', 'home', 'trips', 'trip-detail', 'activity', 'settings', 'themes', 'pin-screen', 'fuel', 'service'];
+const screens = ['loading', 'login', 'home', 'trips', 'trip-detail', 'activity', 'settings', 'themes', 'passkeys', 'pin-screen', 'fuel', 'service'];
 let currentScreen = 'loading';
 
 let truck = null;
@@ -48,6 +48,10 @@ let commandRunning = false;
 let expectation = null;
 let ventingUntil = 0;
 let unlockArmedUntil = 0;
+// Whether the Ram session has a PIN kept sealed on the server. The passkey
+// screen reads it before offering to enrol, since a passkey only approves a
+// command; the server still uses the PIN.
+let pinSet = false;
 
 // What to tell the user for each error code the server sends.
 const messages = {
@@ -57,6 +61,12 @@ const messages = {
   pin_rejected: "Ram didn't accept that PIN. Use the 4 digits you set in Ram's own app.",
   pin_required: 'Set your Ram PIN first, so the truck knows the command is from you.',
   pin_attempts: "Ram turned down a few PINs in a row, so the app is waiting before trying another. Try again in 15 minutes.",
+  passkey_unavailable: "Passkeys need the app's HTTPS tailnet address and a device with a screen lock. Check the server's passkey setup, then open that address.",
+  passkey_rejected: "That passkey approval was refused or has expired. Try again with Touch ID or Face ID.",
+  passkey_required: 'Approve that command with your passkey first.',
+  passkey_not_found: "That passkey isn't on this device any more. The list has been refreshed.",
+  passkey_not_set_up: 'No passkey is set up on this device yet. Add this device in Settings → Security, or use your Ram PIN.',
+  passkey_pin_required: "Your Ram PIN is missing or wasn't accepted, and the passkey approval has already been used. Set your PIN, then try the command again.",
   pins_differ: "Those two didn't match. Let's start again.",
   missing_email_or_password: 'Fill in your email and password.',
   invalid_pin: 'The PIN is the 4 digits you use in the Ram app.',
@@ -328,7 +338,9 @@ function greetingFor(now) {
 // api talks to the server. A 401 from any endpoint means Ram needs a new
 // sign-in, so it always lands on the login page, with the reason.
 async function api(method, path, body, { signal } = {}) {
-  const options = { method, headers: {}, signal };
+  // A command body can hold the PIN or a passkey token, so a redirect must
+  // never carry it somewhere else.
+  const options = { method, headers: {}, signal, redirect: 'error' };
   if (body !== undefined) {
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(body);
@@ -370,15 +382,27 @@ async function readAnswer(response) {
 
 async function checkSession() {
   const result = await api('GET', '/api/session');
-  if (result.ok && result.data.pinSet === false) {
-    askForPIN('setup');
-  } else if (result.ok) {
-    showHome();
+  if (result.ok) {
+    pinSet = result.data.pinSet !== false;
+    if (!pinSet) askForPIN('setup');
+    else showHome();
   } else if (unreachableHandled(result.error, false)) {
     return;
   } else if (result.status !== 401) {
     showProblem(result.error);
   }
+}
+
+// refreshRamPINSet asks the session again, for when a PIN was just set and
+// app.js hasn't seen the answer yet.
+async function refreshRamPINSet() {
+  const result = await api('GET', '/api/session');
+  if (result.ok) pinSet = result.data.pinSet !== false;
+  return pinSet;
+}
+
+function ramPINSet() {
+  return pinSet;
 }
 
 // unreachableHandled tells offline.js the server couldn't be reached. It
@@ -421,6 +445,47 @@ function asksForPIN() {
   return localStorage.getItem('askPin') === 'yes';
 }
 
+// asksForPasskey says whether Settings asks for a passkey before every
+// command. It's device-only too (`askPasskey`).
+function asksForPasskey() {
+  return localStorage.getItem('askPasskey') === 'yes';
+}
+
+// askForPasskey opens the device's own Touch ID / Face ID prompt through
+// passkey.js. The answer is { token } when approved, { cancelled: true }
+// when the prompt was dismissed, or { error } when it couldn't be used.
+function askForPasskey(action) {
+  return new Promise((resolve) => {
+    document.dispatchEvent(new CustomEvent('ram:passkey-needed', { detail: { action, answer: resolve } }));
+  });
+}
+
+// passkeyProblem says why WebAuthn can't be used here, or '' when it can.
+// A plain-HTTP IP address is refused even when the browser calls it a
+// secure context (127.0.0.1 is), since it isn't the tailnet's HTTPS name.
+function passkeyProblem() {
+  const credentials = navigator.credentials;
+  if (!window.PublicKeyCredential || !credentials ||
+      typeof credentials.create !== 'function' || typeof credentials.get !== 'function') {
+    return 'This browser can’t use passkeys. Open the HTTPS tailnet address on a device with a screen lock.';
+  }
+  if (!window.isSecureContext) {
+    return 'Passkeys need a secure connection. Open the HTTPS tailnet address on a device with a screen lock.';
+  }
+  const host = location.hostname.replace(/^\[|\]$/g, '');
+  const isIPAddress = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':');
+  if (isIPAddress) {
+    return 'Passkeys can’t be used from an IP address, even the 127.0.0.1 test URL. Open the HTTPS tailnet address on a device with a screen lock.';
+  }
+  return '';
+}
+
+function passkeysAvailable() {
+  // passkey.js sets this when it's ready to answer a prompt; without it
+  // the app falls back to the PIN rather than waiting on nothing.
+  return passkeyProblem() === '' && typeof window.openPasskeys === 'function';
+}
+
 async function signIn(event) {
   event.preventDefault();
   const form = event.target;
@@ -439,6 +504,7 @@ async function signIn(event) {
   // A new sign-in has no PIN yet, so the PIN screen comes next.
   if (result.ok) {
     form.password.value = '';
+    pinSet = false;
     askForPIN('setup');
   } else if (result.status !== 401) {
     showProblem(result.error);
@@ -464,6 +530,11 @@ function forgetTruck() {
   truck = null;
   expectation = null;
   ventingUntil = 0;
+  pinSet = false;
+  // The device's passkeys belonged to the session that just went away, so
+  // the next sign-in starts without asking for one. A network hiccup never
+  // comes through here.
+  localStorage.removeItem('askPasskey');
   localStorage.removeItem('startedAt');
   forgetTruckPhoto();
   forgetStreetMap();
@@ -1397,20 +1468,18 @@ function timeAgo(isoTime) {
 // way, the control and the other buttons come back afterwards.
 async function sendCommand(action, control) {
   if (commandRunning) return;
-  // Also while the PIN is asked, so a second tap can't open another prompt.
+  // Also while the PIN or passkey is asked, so a second tap can't open
+  // another prompt.
   commandRunning = true;
-  let pin = '';
   let result = { outcome: 'unconfirmed' };
   try {
-    if (asksForPIN()) {
-      pin = await askForPIN('command');
-      if (!pin) return;
-    }
+    const approval = await commandApproval(action);
+    if (!approval) return;
     setControlsBusy(true);
     showWorking(control, actionWords[action].working);
     const slowTimer = setTimeout(() => showSlow(control, action), commandSlowAfter);
     try {
-      result = await runCommand(action, pin);
+      result = await runCommand(action, approval);
     } finally {
       clearTimeout(slowTimer);
       stopWorking(control);
@@ -1424,15 +1493,59 @@ async function sendCommand(action, control) {
   reportOutcome(action, result);
 }
 
+// commandApproval asks for whatever Settings wants before a command: a
+// passkey when this device can use one, else the typed PIN. A passkey that
+// isn't set up or can't run here falls back to the PIN when one is saved;
+// a cancelled prompt or a refused passkey sends nothing.
+async function commandApproval(action) {
+  if (asksForPasskey()) {
+    const approval = passkeysAvailable()
+      ? await askForPasskey(action)
+      : { error: 'passkey_unavailable' };
+    if (approval && approval.token) return { passkeyToken: approval.token };
+    if (approval && approval.cancelled) return null;
+    if (approval && (approval.error === 'passkey_not_set_up' || approval.error === 'passkey_unavailable')) {
+      return pinApprovalAfterPasskey();
+    }
+    const errorCode = (approval && approval.error) || 'passkey_rejected';
+    showToast(messageFor(errorCode), { tone: 'problem', title: 'Passkey not accepted' });
+    return null;
+  }
+  if (asksForPIN()) {
+    const pin = await askForPIN('command');
+    return pin ? { pin } : null;
+  }
+  return {};
+}
+
+// pinApprovalAfterPasskey is the fallback when a passkey can't approve a
+// command here. The owner still asked for approval, so the PIN is asked
+// even when Settings normally doesn't. With no saved PIN there's nothing
+// to fall back to, so say so instead of sending the command.
+async function pinApprovalAfterPasskey() {
+  if (!pinSet) await refreshRamPINSet();
+  if (!pinSet) {
+    if (currentScreen !== 'login') {
+      showToast('Passkeys can’t approve this command here, and no Ram PIN is set. Set your PIN in Settings → Security, then try again.', {
+        tone: 'problem',
+        title: 'Set your Ram PIN first',
+      });
+    }
+    return null;
+  }
+  const pin = await askForPIN('command');
+  return pin ? { pin } : null;
+}
+
 // runCommand sends the command and follows it, but never for longer than
 // commandPatience, however slow Ram is: whatever is still asking by then
 // is called off and the command counts as unconfirmed.
-async function runCommand(action, pin) {
+async function runCommand(action, approval) {
   const stop = new AbortController();
   const watch = { ramStatus: '', locationSeenBefore: locationBaseline(Date.now()) };
   try {
     const finished = await Promise.race([
-      sendAndFollow(action, pin, watch, stop.signal),
+      sendAndFollow(action, approval, watch, stop.signal),
       pause(commandPatience, stop.signal).then(() => null),
     ]);
     return finished || { outcome: 'unconfirmed', ramStatus: watch.ramStatus };
@@ -1441,17 +1554,28 @@ async function runCommand(action, pin) {
   }
 }
 
-async function sendAndFollow(action, pin, watch, signal) {
+async function sendAndFollow(action, { pin = '', passkeyToken = '' }, watch, signal) {
   // A PIN typed for this command travels with it, checks and all, and is
-  // never saved. Without one, the server uses the saved PIN.
-  const body = pin ? { action, pin } : { action };
+  // never saved. Without one, the server uses the saved PIN. A passkey
+  // token stands in for the PIN for this command only.
+  const body = passkeyToken ? { action, passkeyToken } : pin ? { action, pin } : { action };
   const sent = await api('POST', '/api/truck/commands', body, { signal });
   if (sent.ok) return followCommand(sent.data.commandId, action, watch, signal);
   if (sent.status === 401) return { outcome: 'signed_out' };
+  // A passkey approval is spent even when the saved PIN turns out to be
+  // missing or refused, so set the PIN now and ask for a fresh approval.
+  if (passkeyToken && (sent.error === 'pin_required' || sent.error === 'pin_rejected')) {
+    pinSet = false;
+    askForPIN('setup');
+    return { outcome: 'passkey_pin_required', ramAnswer: sent.ramStatus };
+  }
   // With no PIN, or one the server forgot after Ram turned it down, set one
   // first. A PIN just typed and refused is only a mistype; the saved one
   // stays.
-  if (!pin && (sent.error === 'pin_required' || sent.error === 'pin_rejected')) askForPIN('setup');
+  if (!pin && (sent.error === 'pin_required' || sent.error === 'pin_rejected')) {
+    pinSet = false;
+    askForPIN('setup');
+  }
   // Dropped by the phone, it may or may not have reached Ram.
   if (quietErrors.has(sent.error)) return { outcome: 'unconfirmed' };
   return { outcome: sent.error, ramAnswer: sent.ramStatus };

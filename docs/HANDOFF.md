@@ -144,11 +144,14 @@ after sign-in" below). Defaults chosen; easy to change later:
   `getJWT` uses it. If we ever save the session to survive restarts, save
   the cookies too.
 
-**Risky commands need a passkey.** Start and unlock require a WebAuthn
-passkey confirmation from the PWA. The phone has no Face ID, so the
-prompt uses Touch ID. WebAuthn only works over HTTPS, so this waits for
-tsnet. Until then, start and stop need a one-second hold and unlock needs a
-second tap within 3 seconds. Also planned:
+**Risky commands can need a passkey (built Dec 9).** A device can enrol a
+WebAuthn passkey and Settings can ask for it before every command. It's a
+device-side prompt, not a server policy: the device cookie is still the API
+credential, like "Ask for the PIN", and the server still uses the sealed PIN.
+The phone has no Face ID, so the prompt uses Touch ID where that's the
+platform authenticator. WebAuthn only works over HTTPS, so passkeys need the
+tailnet's Serve origin. Start and stop keep their one-second hold and unlock
+keeps its second tap. Also planned:
 - rate limiting on commands
 - an audit log of every command
 - a push notification for each command ("Truck unlocked at 21:30")
@@ -317,8 +320,8 @@ browser. It's the spec, so the PWA should match it.
   from Google.
 - **Built differently from the mockup, for now:** no "−8° outside" chip
   (the API gives no outside temperature), no camera button (photo upload
-  isn't built), and the start pill says "Hold for a second" instead of
-  "Confirms with Touch ID" until passkeys exist.
+  isn't built), and the start pill still says "Hold for a second": the hold
+  stays even when a passkey approves the command.
 - **Street map (Dec 8, the owner OK'd OpenStreetMap).** The map card shows a
   real street map around the truck, with a pin dropped in the middle and
   "© OpenStreetMap contributors" in the corner. The server draws it
@@ -1040,6 +1043,40 @@ the pins and the image together if the development machine moves to a newer Go.
   testing and adding a feature. The Git history was replaced with a single
   neutral initial commit, so the old author and pre-cleanup blobs are not in
   the repository that will be published.
+- Dec 9, 2026: Touch ID / Face ID approval (queue item 7, first half).
+  - A device enrols a passkey in Settings → Security → Touch ID / Face ID
+    (`internal/auth`, `server/passkey_api.go`, `web/passkey.js`/`.css`,
+    migration 012). "Ask before every command" is device-only (`askPasskey`
+    in localStorage): a command then asks for the platform authenticator, the
+    server checks the assertion, and the action goes out with the sealed saved
+    PIN. The PIN is never typed or sent for an approval; if it's missing or
+    refused, the app opens the PIN screen and asks for a fresh approval.
+  - `RAM_REMOTE_PUBLIC_URL` enables passkeys. It must be an HTTPS origin with
+    a hostname (no IP, no `127.0.0.1`); the RP ID is the host and the origin
+    is `scheme://host`. Empty turns them off and every endpoint answers
+    `passkey_unavailable`. README, DEVELOPING, `terraform/README.md` and the
+    compose file now document it; the compose app service forwards
+    `${RAM_REMOTE_PUBLIC_URL:-}`.
+  - Security: credentials are bound to the SHA-256 hash of the
+    `ram_remote_device` cookie and every read and write is scoped to it;
+    signing out deletes that device's passkeys. An approval token is 32 random
+    bytes, lasts 60 s, is single-use and is bound to device + action; ceremony
+    sessions last 5 minutes and are single-use. The sign count is saved, a
+    clone warning rejects the approval, user verification is required and only
+    platform authenticators are offered. No token, assertion, credential or
+    PIN is logged; failures are non-401.
+  - The switch is a device-side prompt, not a server-enforced policy: the
+    device cookie is still the API credential, exactly as with "Ask for the
+    PIN". A stolen cookie is not stopped by the biometric. Start/stop still
+    need the one-second hold, unlock still needs its second tap, and warm-up
+    keeps using the saved PIN.
+  - Tests: `internal/auth` runs the service against a fake ceremony, plus one
+    spec building the real library's relying party and registration options;
+    store specs cover Memory and Postgres, and server specs cover the handlers
+    and the command token. The real library's finish paths (signature, user
+    presence and user verification) are not unit-tested, so enrol with a
+    browser virtual authenticator or a real iPhone before trusting a release.
+    There is no passkey-specific web spec yet.
 
 ## Next steps
 
@@ -1058,8 +1095,9 @@ after the settings/themes and PIN work lands, in this order:
    is still plain HTTP.
 6. Push notifications (the tailnet HTTPS is in place; still needs a push
    service).
-7. Face ID with passkeys, then Siri (the tailnet HTTPS is in place).
-Migrations are numbered by the parent as each one starts (next free: 012).
+7. ~~Face ID with passkeys~~ Done Dec 9 (see Done). Next: Siri/Shortcuts
+   (the tailnet HTTPS is in place).
+Migrations are numbered by the parent as each one starts (next free: 013).
 
 0. **Find Ram's real command words.** Rerun `make up`, send a Locate,
    then run `source .venv/bin/activate && python
@@ -1090,7 +1128,7 @@ Migrations are numbered by the parent as each one starts (next free: 012).
    - A server-side "one command at a time" guard wasn't built (the PWA
      still allows only one); worth adding so a scheduled start can't
      overlap a tap.
-   - Siri/Shortcuts waits for passkeys and HTTPS.
+   - Siri/Shortcuts is next; HTTPS and passkeys are in place.
 1. the owner tries the home screen on the real truck: `make run`, sign in, and
    check that the status matches the truck (doors, fuel, tires, location).
    Reading status sends nothing to the truck.
@@ -1142,9 +1180,10 @@ Migrations are numbered by the parent as each one starts (next free: 012).
 6. `internal/config` has the listen address, database and map settings.
    Still to add: region, allowed tailnet users, tsnet hostname and state
    dir.
-7. tsnet with WhoIs checks and HTTPS, then `internal/auth` passkeys for
-   start and unlock, and `Secure` on the device cookie. Add a cooldown on
-   sign-in attempts so a run of wrong passwords can't lock the Ram account.
+7. tsnet with WhoIs checks and HTTPS, then `Secure` on the device cookie in
+   every case. Add a cooldown on sign-in attempts so a run of wrong passwords
+   can't lock the Ram account. (Passkeys are built and turn the cookie
+   `Secure` when enabled; see Done.)
 8. The command log now keeps commands for 90 days (see Done), which also
    covers the audit-log idea. Still to do: push notifications and photo
    upload if Ram's picture fails.

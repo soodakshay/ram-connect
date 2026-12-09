@@ -59,6 +59,44 @@ var _ = Describe("Load", func() {
 		Expect(loaded.WarmupSends).To(BeFalse())
 	})
 
+	It("keeps passkeys off without a public URL", func() {
+		loaded, err := config.Load(environment(nil))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.PublicURL).To(BeEmpty())
+	})
+
+	It("takes a public URL and keeps only its lower-case origin with its port", func() {
+		loaded, err := config.Load(environment(map[string]string{
+			"RAM_REMOTE_PUBLIC_URL": "https://Ram-Connect.Example.ts.net:8443/some/path?x=1",
+		}))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.PublicURL).To(Equal("https://ram-connect.example.ts.net:8443"))
+	})
+
+	It("strips a trailing dot and leaves off a port that wasn't given", func() {
+		loaded, err := config.Load(environment(map[string]string{
+			"RAM_REMOTE_PUBLIC_URL": "https://Ram-Connect.Example.ts.net./some/path",
+		}))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.PublicURL).To(Equal("https://ram-connect.example.ts.net"))
+	})
+
+	DescribeTable("refuses a public URL that isn't an https origin",
+		func(value string) {
+			_, err := config.Load(environment(map[string]string{"RAM_REMOTE_PUBLIC_URL": value}))
+
+			Expect(err).To(MatchError(config.ErrBadPublicURL))
+		},
+		Entry("plain http", "http://example.com"),
+		Entry("no host", "https:///path"),
+		Entry("not a URL", "https://example.com/%zz"),
+		Entry("an IPv4 host", "https://192.0.2.10"),
+		Entry("an IPv6 host", "https://[2001:db8::1]:8443"),
+	)
+
 	DescribeTable("lets the warm-up start the truck only for an exact on or true",
 		func(value string, sends bool) {
 			loaded, err := config.Load(environment(map[string]string{"RAM_REMOTE_WARMUP_SENDS": value}))
@@ -119,5 +157,12 @@ var _ = Describe("Config", func() {
 
 	It("says whether the warm-up may start the truck", func() {
 		Expect(fmt.Sprint(config.Config{WarmupSends: true})).To(ContainSubstring("WarmupSends: true"))
+	})
+
+	It("says whether passkeys are on without printing their host", func() {
+		printed := fmt.Sprint(config.Config{PublicURL: "https://ram-connect.example.ts.net"})
+
+		Expect(printed).To(ContainSubstring("passkeys: true"))
+		Expect(printed).NotTo(ContainSubstring("ram-connect.example.ts.net"))
 	})
 })

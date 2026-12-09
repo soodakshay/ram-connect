@@ -3,6 +3,7 @@ package server_test
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -271,7 +272,7 @@ var _ = Describe("Server", func() {
 		logs = &bytes.Buffer{}
 		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
 		devices = &fakeDeviceStore{Memory: store.NewMemory()}
-		handler = server.New(ramSession, ramTruck, devices, webFiles, slog.New(slog.NewTextHandler(logs, nil)))
+		handler = server.New(ramSession, ramTruck, devices, nil, webFiles, slog.New(slog.NewTextHandler(logs, nil)))
 
 		deviceCookie = signInAnotherDevice()
 		ramSession.signedIn = nil
@@ -489,6 +490,30 @@ var _ = Describe("Server", func() {
 
 		It("is different for each device", func() {
 			Expect(signInAnotherDevice().Value).NotTo(Equal(deviceCookie.Value))
+		})
+
+		DescribeTable("is Secure only when the browser reached the server over HTTPS",
+			func(secure func(*http.Request)) {
+				request := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader(goodSignIn))
+				request.Header.Set("Content-Type", "application/json")
+				secure(request)
+				recorder := httptest.NewRecorder()
+
+				handler.ServeHTTP(recorder, request)
+
+				Expect(recorder.Code).To(Equal(http.StatusNoContent))
+				Expect(cookieFrom(recorder).Secure).To(BeTrue())
+			},
+			Entry("directly over TLS", func(request *http.Request) {
+				request.TLS = &tls.ConnectionState{}
+			}),
+			Entry("through a proxy that says so", func(request *http.Request) {
+				request.Header.Set("X-Forwarded-Proto", "https")
+			}),
+		)
+
+		It("isn't Secure on the plain-HTTP test URL", func() {
+			Expect(deviceCookie.Secure).To(BeFalse())
 		})
 
 		It("isn't handed out when Ram turns the sign-in down", func() {

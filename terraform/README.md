@@ -69,6 +69,30 @@ the certificate automatically, so there is nothing to rotate. HTTPS
 certificates must be enabled in the tailnet's DNS settings (they are for
 this tailnet). No Funnel.
 
+## Passkeys (Touch ID / Face ID)
+
+Passkeys need the app's public HTTPS origin, so they work on the tailnet's
+Serve URL, not the plain-HTTP test URL. On the VM, add the origin to
+`~/.config/ram-remote/compose.env` (mode 600):
+
+```sh
+RAM_REMOTE_PUBLIC_URL=https://ram-connect.example.ts.net
+```
+
+Use the HTTPS Tailscale Serve URL, with a hostname. An IP address, including
+`127.0.0.1`, is refused, and plain HTTP won't work. Then restart the app so it
+picks up the change:
+
+```sh
+cd /home/ubuntu/ram-connect
+sudo -n docker compose -f deploy/compose.yaml -f terraform/compose.always.yaml \
+  --env-file /home/ubuntu/.config/ram-remote/compose.env up -d
+```
+
+The compose file forwards `RAM_REMOTE_PUBLIC_URL` to the app service. An empty
+value turns passkeys off. Open the app at that same HTTPS address in the
+browser; a passkey is bound to it.
+
 ## After changing the app
 
 ```sh

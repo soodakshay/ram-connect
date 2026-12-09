@@ -23,6 +23,8 @@ from a browser on your own network.
 - Work/personal trip tags with suggestions, plus a work-use and tax-style
   summary.
 - A PWA with light/dark mode, colour themes, motion and optional command sounds.
+- Touch ID / Face ID approval for commands on a device, with an optional "ask
+  before every command" switch.
 - An optional "ask for the Ram PIN before every command" switch.
 - Single-user, device-cookie authentication. The Ram session and PIN are kept
   sealed at rest.
@@ -38,9 +40,13 @@ phone (PWA) --HTTPS--> Tailscale Serve --> ram-remote (Go) --HTTPS--> Stellantis
 The Go server serves the PWA and a small JSON API. Your Ram password is used
 once to sign in; only the session token is kept, sealed with AES-256-GCM. A
 device cookie authorises the browser that signed in. Postgres keeps devices,
-the sealed session, trips, fuel and battery readings, service reminders and
-settings. Without `RAM_REMOTE_DATABASE_URL`, everything is kept in memory and
-lost on restart.
+the sealed session, trips, fuel and battery readings, service reminders,
+passkeys and settings. Without `RAM_REMOTE_DATABASE_URL`, everything is kept in
+memory and lost on restart.
+
+Passkeys (Touch ID / Face ID) are off until `RAM_REMOTE_PUBLIC_URL` names the
+HTTPS origin the browser uses, such as a Tailscale Serve address. The device
+cookie stays the API credential either way.
 
 ## Requirements
 
@@ -49,6 +55,8 @@ lost on restart.
   quick start.
 - Postgres 17 for persistent data (the Docker setup starts one).
 - Tailscale (recommended) if you want to reach it from outside your home.
+- An HTTPS origin with a hostname (for example a Tailscale Serve URL) if you
+  want Touch ID / Face ID approval.
 - A 4-digit Ram PIN, entered in the app after signing in.
 
 ## Quick start with Docker
@@ -67,6 +75,12 @@ and set your PIN. To use another host port:
 ```sh
 RAM_REMOTE_PORT=8081 make up
 ```
+
+To use Touch ID / Face ID, put the HTTPS origin the browser will open in
+`~/.config/ram-remote/compose.env` as `RAM_REMOTE_PUBLIC_URL` (for example
+`https://ram-connect.example.ts.net`), then run `make reload`. An IP address
+or plain HTTP won't work, and the origin must match the address in the
+browser.
 
 Other Docker commands:
 
@@ -108,8 +122,15 @@ Settings come from the environment:
 | `RAM_REMOTE_SEALING_KEY` | empty | 32 random bytes in base64; required with a database. |
 | `RAM_REMOTE_MAP_TILE_URL` | OpenStreetMap | Tile server for street maps. |
 | `RAM_REMOTE_MAP_USER_AGENT` | app default | User-Agent sent to the tile server. |
+| `RAM_REMOTE_PUBLIC_URL` | empty | HTTPS origin for passkeys, e.g. `https://ram-connect.example.ts.net`. Empty turns passkeys off. |
 | `RAM_REMOTE_WARMUP_SENDS` | off | `on`/`true` lets the scheduled warm-up send, not just practise. |
 | `RAM_REMOTE_PORT` | `8080` | Host port used by the Docker Compose setup. |
+
+`RAM_REMOTE_PUBLIC_URL` must be an HTTPS origin with a hostname; an IP
+address (including `127.0.0.1`) is refused. Only the lower-case origin is
+kept, with a port if one was given. The WebAuthn relying party ID is the
+host and the origin is `scheme://host`, so the browser must open the app at
+that exact HTTPS address for passkeys to work.
 
 Never commit the sealing key, database URL, Ram password or PIN. Losing the
 sealing key means signing in again; it cannot be recovered.
@@ -121,7 +142,8 @@ Compose and Tailscale, copies the working tree, and runs the app with
 `restart: always`. Tailscale Serve provides HTTPS for the tailnet only; the app
 still speaks plain HTTP on port 8080 inside the VM. See
 [`terraform/README.md`](terraform/README.md) for the full walkthrough,
-redeploy and destroy instructions.
+redeploy and destroy instructions, and how to set the HTTPS origin that
+enables passkeys.
 
 ## Security and privacy
 
@@ -129,6 +151,17 @@ redeploy and destroy instructions.
 - The Ram session and PIN are sealed with AES-256-GCM using
   `RAM_REMOTE_SEALING_KEY`.
 - A browser is authorised by an HttpOnly device cookie handed out at sign-in.
+- Passkeys are bound to that device cookie's SHA-256 hash, and signing out
+  deletes the device's passkeys. An approval token is 32 random bytes, lasts
+  60 s, is single-use, and is bound to the device and the action. Ceremony
+  sessions last 5 minutes and are single-use; the sign count and clone warning
+  are checked, user verification is required, and only platform authenticators
+  are offered. Tokens, assertions, credentials and the PIN are never logged.
+- The "Ask before every command" passkey switch is a prompt on the device, not
+  a server-enforced policy. The device cookie remains the API credential,
+  exactly as with "Ask for the PIN": someone who steals the cookie can call the
+  API without a biometric. Passkeys stop a person holding an unlocked phone
+  from tapping a command, not a stolen cookie.
 - The VIN, account ID, tokens and PIN are kept out of logs and error messages.
 - The app is single-user and has no public endpoints beyond the PWA and its
   JSON API.
@@ -153,7 +186,7 @@ advisory feature.
 | `internal/streetmap` | Street maps stitched from OpenStreetMap tiles. |
 | `internal/warmup` | The scheduled warm-up planner and its runner. |
 | `internal/server` | JSON API under `/api/`, and the embedded PWA. |
-| `internal/auth` | Planned tailnet identity and passkey checks (not built). |
+| `internal/auth` | WebAuthn passkeys: enrolment, assertions and approval tokens. |
 | `web` | The PWA, embedded in the binary. |
 | `deploy` | Dockerfile and Compose file. |
 | `terraform` | Ubuntu VM, Docker, Tailscale and HTTPS hosting. |
@@ -163,7 +196,7 @@ advisory feature.
 ## Documentation
 
 - [`docs/DEVELOPING.md`](docs/DEVELOPING.md) — architecture, conventions,
-  testing and a feature checklist for newcomers.
+  the WebAuthn/passkey flow, testing and a feature checklist for newcomers.
 - [`AGENTS.md`](AGENTS.md) — the house style and project rules.
 - [`docs/HANDOFF.md`](docs/HANDOFF.md) — what was built, why, and what is next.
 - [`docs/uconnect-api.md`](docs/uconnect-api.md) — what the Ram API returns.
@@ -179,7 +212,12 @@ advisory feature.
   address, not a plain-HTTP LAN address.
 - Vibration is Android-only. iPhones have no vibration API, and the silent
   switch mutes the command sounds.
-- Touch ID/Face ID approval is not built.
+- Passkeys need the HTTPS tailnet address (a hostname, not an IP) and a device
+  with a screen lock. The real WebAuthn library's finish paths (signature,
+  user-presence and user-verification checks) are not unit-tested, so enrol
+  with a browser virtual authenticator or a real phone before relying on it.
+- The "Ask before every command" passkey switch is a device-side prompt, not a
+  server-enforced policy; the device cookie is still the API credential.
 - The app is single-user and does not have a multi-vehicle UI.
 
 ## License

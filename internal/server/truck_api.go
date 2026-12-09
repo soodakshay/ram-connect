@@ -29,6 +29,7 @@ const maxTripNumber = 1<<53 - 1
 // going, so no request waits the minute a truck can take.
 type truckAPI struct {
 	ramTruck     Truck
+	passkeys     PasskeyService
 	commandWords *commandWords
 	logger       *slog.Logger
 }
@@ -168,6 +169,9 @@ type commandRequest struct {
 	// PIN is typed by the user when Settings asks for it before commands.
 	// It's used for this command only and never saved.
 	PIN string `json:"pin"`
+	// PasskeyToken is the short-lived approval a passkey just gave for this
+	// action. It stands in for a typed PIN and is never saved or logged.
+	PasskeyToken string `json:"passkeyToken"`
 }
 
 func (a truckAPI) send(writer http.ResponseWriter, request *http.Request) {
@@ -188,14 +192,19 @@ func (a truckAPI) send(writer http.ResponseWriter, request *http.Request) {
 		writeError(writer, http.StatusBadRequest, "unknown_action")
 		return
 	}
-	if command.PIN != "" && !fourDigits.MatchString(command.PIN) {
+	if command.PasskeyToken == "" && command.PIN != "" && !fourDigits.MatchString(command.PIN) {
 		writeError(writer, http.StatusBadRequest, "invalid_pin")
 		return
 	}
 
 	var commandID string
 	var err error
-	if command.PIN != "" {
+	if command.PasskeyToken != "" {
+		if !a.consumePasskey(writer, request, command.PasskeyToken, action) {
+			return
+		}
+		commandID, err = a.ramTruck.Send(request.Context(), action)
+	} else if command.PIN != "" {
 		commandID, err = a.ramTruck.SendWithPIN(request.Context(), action, command.PIN)
 	} else {
 		commandID, err = a.ramTruck.Send(request.Context(), action)
@@ -206,6 +215,28 @@ func (a truckAPI) send(writer http.ResponseWriter, request *http.Request) {
 	}
 	a.logger.Info("Sent the truck a command", "action", action, "command", commandID)
 	writeJSON(writer, http.StatusAccepted, map[string]string{"commandId": commandID})
+}
+
+// consumePasskey spends the token the passkey gave for this action and
+// device, before anything reaches the truck. The token itself never reaches
+// the log.
+func (a truckAPI) consumePasskey(writer http.ResponseWriter, request *http.Request, token string, action truck.Action) bool {
+	if a.passkeys == nil {
+		writeError(writer, http.StatusBadRequest, "passkey_unavailable")
+		return false
+	}
+	deviceHash, found := deviceHashFrom(request.Context())
+	if !found {
+		writeError(writer, http.StatusBadRequest, "passkey_unavailable")
+		return false
+	}
+	err := a.passkeys.ConsumeToken(token, deviceHash, string(action))
+	if err == nil {
+		return true
+	}
+	status, code := passkeyErrorAnswer(err)
+	writeError(writer, status, code)
+	return false
 }
 
 // commandProgress says how a command is going, with Ram's own word for it.

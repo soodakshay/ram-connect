@@ -53,7 +53,7 @@ var _ = Describe("Setting the Ram PIN", func() {
 		ramTruck = &fakeTruck{}
 		logs = &bytes.Buffer{}
 		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
-		handler = server.New(ramSession, ramTruck, &fakeDeviceStore{Memory: store.NewMemory()}, webFiles,
+		handler = server.New(ramSession, ramTruck, &fakeDeviceStore{Memory: store.NewMemory()}, nil, webFiles,
 			slog.New(slog.NewTextHandler(logs, nil)))
 
 		signIn := httptest.NewRequest(http.MethodPost, "/api/session",

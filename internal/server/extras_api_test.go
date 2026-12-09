@@ -39,7 +39,7 @@ var _ = Describe("The truck's extras", func() {
 		logs = &bytes.Buffer{}
 		devices := &fakeDeviceStore{Memory: store.NewMemory()}
 		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
-		handler = server.New(&fakeRamSession{}, ramTruck, devices, webFiles, slog.New(slog.NewTextHandler(logs, nil)))
+		handler = server.New(&fakeRamSession{}, ramTruck, devices, nil, webFiles, slog.New(slog.NewTextHandler(logs, nil)))
 
 		signIn := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader(goodSignIn))
 		signIn.Header.Set("Content-Type", "application/json")

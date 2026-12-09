@@ -50,7 +50,7 @@ var _ = Describe("The app's own files, for working offline", func() {
 
 	serve := func(webFiles fs.FS, path string) *httptest.ResponseRecorder {
 		handler := server.New(&fakeRamSession{}, &fakeTruck{}, &fakeDeviceStore{Memory: store.NewMemory()},
-			webFiles, slog.New(slog.NewTextHandler(logs, nil)))
+			nil, webFiles, slog.New(slog.NewTextHandler(logs, nil)))
 		recorder := httptest.NewRecorder()
 		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
 		return recorder

@@ -190,6 +190,9 @@
     showThemeRow();
     markChosenAppearance();
     showPINSwitch();
+    // passkey.js loads after this script, so it may not have defined the
+    // row's updater yet on the very first run.
+    if (typeof window.refreshPasskeyRow === 'function') window.refreshPasskeyRow();
     show('settings');
     scrollTo(0, 0);
   }
@@ -214,6 +217,9 @@
   byId('open-settings').addEventListener('click', openSettings);
   byId('settings-back').addEventListener('click', closeSettings);
   byId('settings-ask-pin').addEventListener('click', togglePINSwitch);
+  byId('settings-passkeys').addEventListener('click', () => {
+    if (typeof window.openPasskeys === 'function') window.openPasskeys();
+  });
   byId('settings-themes').addEventListener('click', openThemes);
   byId('themes-back').addEventListener('click', backToSettings);
   for (const choice of byId('appearance-choices').querySelectorAll('[role="radio"]')) {

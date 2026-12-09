@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="plate.css">
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="pin.css">
+<link rel="stylesheet" href="passkey.css">
 <link rel="stylesheet" href="mileage.css">
 <link rel="stylesheet" href="fuel.css">
 <link rel="stylesheet" href="service.css">
@@ -41,6 +42,7 @@
 <script src="plate.js" defer></script>
 <script src="settings.js" defer></script>
 <script src="pin.js" defer></script>
+<script src="passkey.js" defer></script>
 <script src="mileage.js" defer></script>
 <script src="fuel.js" defer></script>
 <script src="service.js" defer></script>
@@ -611,6 +613,12 @@
       <span class="settings-row-value">Change</span>
       <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-forward"/></svg>
     </button>
+    <button id="settings-passkeys" type="button" class="settings-row">
+      <span class="settings-row-icon settings-icon-lavender"><svg class="icon"><use href="#i-lock"/></svg></span>
+      <span class="settings-row-label">Touch ID / Face ID</span>
+      <span id="settings-passkeys-value" class="settings-row-value">Set up</span>
+      <svg class="icon settings-chevron" aria-hidden="true"><use href="#i-forward"/></svg>
+    </button>
     <button id="settings-ask-pin" type="button" class="settings-row" role="switch" aria-checked="false">
       <span class="settings-row-icon pin-row-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
       <span class="settings-row-label">Ask for the PIN</span>
@@ -623,6 +631,37 @@
     <button id="sign-out" type="button" class="settings-row settings-sign-out">Sign out</button>
   </div>
   <p class="muted settings-foot">Theme, appearance and the PIN prompt live on this device only.</p>
+</section>
+
+<!-- Touch ID / Face ID: passkeys that approve commands on this device
+     (passkey.js). The server still uses the Ram PIN kept sealed. -->
+<section id="passkeys" class="screen passkeys" hidden>
+  <header class="trips-head">
+    <button id="passkeys-back" type="button" class="round" aria-label="Back to settings">
+      <svg class="icon"><use href="#i-back"/></svg>
+    </button>
+    <h1>Touch ID / Face ID</h1>
+  </header>
+
+  <p class="muted passkeys-intro">Approve commands with the screen lock on this device instead of typing your Ram PIN.
+    Your PIN stays sealed on the server.</p>
+
+  <p id="passkeys-status" class="muted passkeys-status" role="status"></p>
+  <p id="passkeys-note" class="passkeys-note" role="status" hidden></p>
+
+  <div id="passkeys-list" class="settings-group passkeys-list"></div>
+
+  <button id="passkeys-add" type="button" class="primary passkeys-add">Add this device</button>
+
+  <div class="settings-group">
+    <button id="passkeys-ask" type="button" class="settings-row" role="switch" aria-checked="false">
+      <span class="settings-row-icon settings-icon-lavender"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span>
+      <span class="settings-row-label">Ask before every command</span>
+      <span class="switch" aria-hidden="true"><span class="switch-knob"></span></span>
+    </button>
+  </div>
+  <p class="muted passkeys-hint">The switch lives on this device. If passkeys aren't available here, the app asks for
+    your PIN instead.</p>
 </section>
 
 <!-- The Ram PIN, asked after signing in and changed from Settings (pin.js). -->
