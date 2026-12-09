@@ -3,6 +3,17 @@
 Read `docs/HANDOFF.md` first. It has the decisions made so far, the agreed
 design (`docs/design/cute-mockup.html`) and the next steps.
 
+## Git workflow
+
+- One branch per feature: `git switch -c <feature>`, then open a pull
+  request. Never push a feature straight to `main`; direct pushes to `main`
+  are blocked.
+- CI (`.github/workflows/ci.yml`) runs on every pull request: gofmt, `go vet`,
+  the unit tests with `make cover`, the JavaScript syntax check and the
+  Terraform checks. A pull request can't merge until they pass.
+- Keep `main` green. Fix a failing PR on its own branch; don't merge around
+  a red check.
+
 ## Code style
 
 - Backend is Go, nothing else.
