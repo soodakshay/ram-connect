@@ -54,7 +54,7 @@ lost on restart.
 ## Quick start with Docker
 
 ```sh
-git clone <your-repo-url> ram-remote
+git clone https://github.com/soodakshay/ram-connect.git ram-remote
 cd ram-remote
 make up
 ```
