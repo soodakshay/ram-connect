@@ -4,6 +4,9 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net"
+	"net/url"
+	"strings"
 )
 
 const (
@@ -24,6 +27,9 @@ var (
 
 	// ErrBadSealingKey means the key isn't 32 bytes of base64.
 	ErrBadSealingKey = errors.New("RAM_REMOTE_SEALING_KEY must be 32 bytes in base64, e.g. from `openssl rand -base64 32`")
+
+	// ErrBadPublicURL means the public URL isn't an https origin.
+	ErrBadPublicURL = errors.New("RAM_REMOTE_PUBLIC_URL must be an https URL with a host, e.g. https://ram-connect.example.ts.net")
 )
 
 // Config is what ram-remote runs with. The database URL can hold a password
@@ -31,7 +37,10 @@ var (
 type Config struct {
 	ListenAddress string
 	// DatabaseURL is empty to keep everything in memory.
-	DatabaseURL  string
+	DatabaseURL string
+	// PublicURL is the origin browsers reach the app at, such as
+	// https://ram-connect.example.ts.net. It's empty when passkeys are off.
+	PublicURL    string
 	SealingKey   []byte
 	MapTileURL   string
 	MapUserAgent string
@@ -43,9 +52,14 @@ type Config struct {
 
 // Load reads the settings through lookup, which is os.Getenv outside tests.
 func Load(lookup func(name string) string) (Config, error) {
+	publicURL, err := publicURLFrom(lookup("RAM_REMOTE_PUBLIC_URL"))
+	if err != nil {
+		return Config{}, err
+	}
 	config := Config{
 		ListenAddress: valueOr(lookup("RAM_REMOTE_LISTEN"), defaultListenAddress),
 		DatabaseURL:   lookup("RAM_REMOTE_DATABASE_URL"),
+		PublicURL:     publicURL,
 		MapTileURL:    valueOr(lookup("RAM_REMOTE_MAP_TILE_URL"), defaultMapTileURL),
 		MapUserAgent:  valueOr(lookup("RAM_REMOTE_MAP_USER_AGENT"), defaultMapUserAgent),
 		WarmupSends:   switchedOn(lookup("RAM_REMOTE_WARMUP_SENDS")),
@@ -59,6 +73,31 @@ func Load(lookup func(name string) string) (Config, error) {
 	}
 	config.SealingKey = sealingKey
 	return config, nil
+}
+
+// publicURLFrom keeps only the origin: WebAuthn matches on scheme and host,
+// and the app's paths and queries aren't part of who it is. Hosts are
+// canonicalised the way the WebAuthn spec wants them: lower-case, no trailing
+// dot, and a domain rather than an IP address.
+func publicURLFrom(value string) (string, error) {
+	if value == "" {
+		return "", nil
+	}
+	parsed, err := url.Parse(value)
+	if err != nil {
+		return "", ErrBadPublicURL
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	host := strings.ToLower(parsed.Hostname())
+	host = strings.TrimSuffix(host, ".")
+	if scheme != "https" || host == "" || net.ParseIP(host) != nil {
+		return "", ErrBadPublicURL
+	}
+	origin := scheme + "://" + host
+	if port := parsed.Port(); port != "" {
+		origin += ":" + port
+	}
+	return origin, nil
 }
 
 func sealingKeyFrom(encoded string) ([]byte, error) {
@@ -90,10 +129,11 @@ func (c Config) KeepsState() bool {
 	return c.DatabaseURL != ""
 }
 
-// String leaves out the database URL and the sealing key.
+// String leaves out the database URL, the sealing key and the public URL's
+// host, which can name a private tailnet.
 func (c Config) String() string {
-	return fmt.Sprintf("config.Config{ListenAddress: %q, database: %t, MapTileURL: %q, WarmupSends: %t}",
-		c.ListenAddress, c.KeepsState(), c.MapTileURL, c.WarmupSends)
+	return fmt.Sprintf("config.Config{ListenAddress: %q, database: %t, MapTileURL: %q, WarmupSends: %t, passkeys: %t}",
+		c.ListenAddress, c.KeepsState(), c.MapTileURL, c.WarmupSends, c.PublicURL != "")
 }
 
 // GoString covers %#v, which ignores String.

@@ -29,6 +29,8 @@ type Memory struct {
 
 	// Made on the first plate saved (plate.go), by VIN.
 	plates map[string]Plate
+	// Made on the first passkey saved (passkeys.go), by credential ID.
+	passkeys map[string]Passkey
 	// Made on the first trip tagged (trip_tags.go), by VIN then trip number.
 	tripTags map[string]map[int]TripTag
 	// Made on first use (fuel.go), by VIN.
@@ -40,7 +42,11 @@ type Memory struct {
 }
 
 func NewMemory() *Memory {
-	return &Memory{devices: map[string]time.Time{}, trips: map[string]map[int]uconnect.Trip{}}
+	return &Memory{
+		devices:  map[string]time.Time{},
+		trips:    map[string]map[int]uconnect.Trip{},
+		passkeys: map[string]Passkey{},
+	}
 }
 
 func (m *Memory) AddDevice(_ context.Context, tokenHash []byte, expiresAt time.Time) error {

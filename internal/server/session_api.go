@@ -31,6 +31,7 @@ var fourDigits = regexp.MustCompile(`^[0-9]{4}$`)
 type sessionAPI struct {
 	ramSession RamSession
 	devices    deviceList
+	passkeys   PasskeyService
 	logger     *slog.Logger
 }
 
@@ -94,6 +95,7 @@ func (a sessionAPI) signIn(writer http.ResponseWriter, request *http.Request) {
 // share the one Ram session. Both happen in memory even if the database
 // fails; the 503 says a restart might bring the session or devices back.
 func (a sessionAPI) signOut(writer http.ResponseWriter, request *http.Request) {
+	a.forgetDevicePasskeys(request)
 	sessionErr := a.ramSession.SignOut(request.Context())
 	devicesErr := a.devices.forgetAll(writer, request)
 	if err := errors.Join(sessionErr, devicesErr); err != nil {
@@ -101,6 +103,22 @@ func (a sessionAPI) signOut(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 	writer.WriteHeader(http.StatusNoContent)
+}
+
+// forgetDevicePasskeys throws away the signing-out device's credentials. A
+// failure is logged but doesn't stop the sign-out; the session is still
+// leaving this browser.
+func (a sessionAPI) forgetDevicePasskeys(request *http.Request) {
+	if a.passkeys == nil || !a.passkeys.Available() {
+		return
+	}
+	deviceHash, found := deviceHashFrom(request.Context())
+	if !found {
+		return
+	}
+	if err := a.passkeys.DeleteForDevice(request.Context(), deviceHash); err != nil {
+		a.logger.Warn("Couldn't forget the device's passkeys; signing out anyway", "error", err)
+	}
 }
 
 // writeRamError turns an error from Ram into the answer the PWA acts on:

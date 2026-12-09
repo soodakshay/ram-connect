@@ -8,12 +8,30 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-webauthn/webauthn/protocol"
+
+	"ram-remote/internal/auth"
 	"ram-remote/internal/store"
 	"ram-remote/internal/truck"
 	"ram-remote/internal/uconnect"
 	"ram-remote/internal/warmup"
 	"ram-remote/internal/warmup/schedule"
 )
+
+// PasskeyService registers and checks the device's passkeys before a
+// command. *auth.Service is the real one; nil turns passkeys off.
+type PasskeyService interface {
+	Available() bool
+	Origin() string
+	BeginRegistration(ctx context.Context, deviceHash []byte) (*protocol.CredentialCreation, error)
+	FinishRegistration(ctx context.Context, deviceHash []byte, request *http.Request) error
+	BeginAssertion(ctx context.Context, deviceHash []byte, action string) (*protocol.CredentialAssertion, error)
+	FinishAssertion(ctx context.Context, deviceHash []byte, action string, request *http.Request) (string, time.Time, error)
+	ConsumeToken(token string, deviceHash []byte, action string) error
+	List(ctx context.Context, deviceHash []byte) ([]auth.PasskeyView, error)
+	Delete(ctx context.Context, deviceHash []byte, credentialID string) error
+	DeleteForDevice(ctx context.Context, deviceHash []byte) error
+}
 
 // RamSession is the signed-in Ram account. *uconnect.SessionKeeper is the
 // real one.
@@ -66,16 +84,27 @@ const contentSecurityPolicy = "default-src 'self'; img-src 'self' data:; base-ur
 // New returns the handler for the whole app: the JSON API under /api/ and
 // the PWA's files everywhere else. Only signing in is open to any browser;
 // the rest of the API needs the device cookie signing in hands out.
-func New(ramSession RamSession, ramTruck Truck, deviceStore DeviceStore, webFiles fs.FS, logger *slog.Logger) http.Handler {
-	devices := deviceList{store: deviceStore, logger: logger}
-	sessions := sessionAPI{ramSession: ramSession, devices: devices, logger: logger}
-	truckCalls := truckAPI{ramTruck: ramTruck, commandWords: newCommandWords(), logger: logger}
+func New(ramSession RamSession, ramTruck Truck, deviceStore DeviceStore, passkeys PasskeyService, webFiles fs.FS, logger *slog.Logger) http.Handler {
+	devices := deviceList{
+		store:  deviceStore,
+		secure: passkeys != nil && passkeys.Available(),
+		logger: logger,
+	}
+	sessions := sessionAPI{ramSession: ramSession, devices: devices, passkeys: passkeys, logger: logger}
+	truckCalls := truckAPI{ramTruck: ramTruck, passkeys: passkeys, commandWords: newCommandWords(), logger: logger}
+	passkeyCalls := passkeyAPI{passkeys: passkeys, logger: logger}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/session", sessions.signIn)
 	mux.Handle("GET /api/session", devices.require(sessions.status))
 	mux.Handle("DELETE /api/session", devices.require(sessions.signOut))
 	mux.Handle("PUT /api/session/pin", devices.require(truckCalls.setPIN))
+	mux.Handle("GET /api/passkeys", devices.require(passkeyCalls.list))
+	mux.Handle("POST /api/passkeys/options", devices.require(passkeyCalls.registrationOptions))
+	mux.Handle("POST /api/passkeys", devices.require(passkeyCalls.finishRegistration))
+	mux.Handle("DELETE /api/passkeys/{id}", devices.require(passkeyCalls.delete))
+	mux.Handle("POST /api/passkeys/assert/options", devices.require(passkeyCalls.assertionOptions))
+	mux.Handle("POST /api/passkeys/assert", devices.require(passkeyCalls.finishAssertion))
 	mux.Handle("GET /api/truck", devices.require(truckCalls.overview))
 	mux.Handle("GET /api/truck/image", devices.require(truckCalls.image))
 	mux.Handle("GET /api/truck/map", devices.require(truckCalls.streetMap))

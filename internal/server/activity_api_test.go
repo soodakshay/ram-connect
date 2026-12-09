@@ -40,7 +40,7 @@ var _ = Describe("The recent activity list", func() {
 		logs = &bytes.Buffer{}
 		devices := &fakeDeviceStore{Memory: store.NewMemory()}
 		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
-		handler = server.New(&fakeRamSession{}, ramTruck, devices, webFiles,
+		handler = server.New(&fakeRamSession{}, ramTruck, devices, nil, webFiles,
 			slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 
 		signIn := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader(goodSignIn))

@@ -7,10 +7,22 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 )
 
 const deviceCookieName = "ram_remote_device"
+
+// deviceHashKey carries the hash of the device cookie through a request
+// that the device list admitted, so passkeys can tell devices apart.
+type deviceHashKey struct{}
+
+// deviceHashFrom returns the hash of the device cookie the request came
+// with. It's only set once devices.require has checked the cookie.
+func deviceHashFrom(ctx context.Context) ([]byte, bool) {
+	hash, ok := ctx.Value(deviceHashKey{}).([]byte)
+	return hash, ok
+}
 
 const deviceCookieLifetime = 90 * 24 * time.Hour
 
@@ -28,6 +40,7 @@ type DeviceStore interface {
 // or send it commands. Only hashes of the cookies are stored.
 type deviceList struct {
 	store  DeviceStore
+	secure bool
 	logger *slog.Logger
 }
 
@@ -38,27 +51,29 @@ func (d deviceList) admit(writer http.ResponseWriter, request *http.Request) err
 	if err := d.store.AddDevice(request.Context(), tokenHash[:], time.Now().Add(deviceCookieLifetime)); err != nil {
 		return fmt.Errorf("remembering the device: %w", err)
 	}
-	http.SetCookie(writer, deviceCookie(token, int(deviceCookieLifetime.Seconds())))
+	http.SetCookie(writer, deviceCookie(token, int(deviceCookieLifetime.Seconds()), d.secure || requestIsHTTPS(request)))
 	return nil
 }
 
 // forgetAll signs every device out, since they all share the one Ram
 // session. This browser's cookie goes either way.
 func (d deviceList) forgetAll(writer http.ResponseWriter, request *http.Request) error {
-	http.SetCookie(writer, deviceCookie("", -1))
+	http.SetCookie(writer, deviceCookie("", -1, d.secure || requestIsHTTPS(request)))
 	if err := d.store.ForgetDevices(request.Context()); err != nil {
 		return fmt.Errorf("forgetting the devices: %w", err)
 	}
 	return nil
 }
 
-func (d deviceList) knows(request *http.Request) (bool, error) {
+// deviceTokenHash reads the cookie and hashes it the same way the store
+// keeps it and passkeys name a device.
+func deviceTokenHash(request *http.Request) ([]byte, bool) {
 	cookie, err := request.Cookie(deviceCookieName)
 	if err != nil {
-		return false, nil
+		return nil, false
 	}
 	tokenHash := sha256.Sum256([]byte(cookie.Value))
-	return d.store.HasDevice(request.Context(), tokenHash[:], time.Now())
+	return tokenHash[:], true
 }
 
 // require answers 401 signed_out to any browser that hasn't signed in here,
@@ -67,7 +82,12 @@ func (d deviceList) knows(request *http.Request) (bool, error) {
 // out.
 func (d deviceList) require(next http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		known, err := d.knows(request)
+		tokenHash, found := deviceTokenHash(request)
+		if !found {
+			writeError(writer, http.StatusUnauthorized, "signed_out")
+			return
+		}
+		known, err := d.store.HasDevice(request.Context(), tokenHash, time.Now())
 		if err != nil {
 			writeStorageError(writer, d.logger, err)
 			return
@@ -76,7 +96,8 @@ func (d deviceList) require(next http.HandlerFunc) http.Handler {
 			writeError(writer, http.StatusUnauthorized, "signed_out")
 			return
 		}
-		next(writer, request)
+		ctx := context.WithValue(request.Context(), deviceHashKey{}, tokenHash)
+		next(writer, request.WithContext(ctx))
 	})
 }
 
@@ -89,15 +110,25 @@ func writeStorageError(writer http.ResponseWriter, logger *slog.Logger, err erro
 }
 
 // deviceCookie is HttpOnly so scripts can't read it, and SameSite=Strict so
-// other sites can't make the browser use it. It isn't Secure yet because
-// the server still speaks plain HTTP.
-func deviceCookie(token string, maxAge int) *http.Cookie {
+// other sites can't make the browser use it. It's Secure when passkeys are
+// set up or the request came over HTTPS, and not on the plain-HTTP test URL.
+func deviceCookie(token string, maxAge int, secure bool) *http.Cookie {
 	return &http.Cookie{
 		Name:     deviceCookieName,
 		Value:    token,
 		Path:     "/api/",
 		MaxAge:   maxAge,
 		HttpOnly: true,
+		Secure:   secure,
 		SameSite: http.SameSiteStrictMode,
 	}
+}
+
+// requestIsHTTPS says whether the browser reached the server over HTTPS,
+// directly or through a proxy that says so.
+func requestIsHTTPS(request *http.Request) bool {
+	if request.TLS != nil {
+		return true
+	}
+	return strings.EqualFold(request.Header.Get("X-Forwarded-Proto"), "https")
 }

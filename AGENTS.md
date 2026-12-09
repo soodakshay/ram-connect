@@ -38,7 +38,15 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   JS: every palette has the same variables as Sunrise, all colours meet
   WCAG AA, Settings lists each theme, and no stylesheet loads anything
   from outside. They run as part of `make cover`; the web package has no
-  counted statements.
+  counted statements. There is no passkey-specific web spec yet.
+- Passkeys are tested at every layer: `internal/auth` runs the service
+  against a fake ceremony, plus one spec that builds the real library's
+  relying party and registration options; store specs cover Memory and
+  Postgres; server specs cover the handlers and the command token. The
+  real library's finish paths (signature, user-presence and
+  user-verification checks) are not unit-tested, so enrolling with a
+  browser virtual authenticator or a real phone is required before
+  trusting a release.
 - Anything that touches the outside world (Stellantis API, Tailscale,
   OpenBao, the clock) goes behind a small interface so tests can use fakes.
   HTTP calls are tested against `httptest` servers, never the real API.
@@ -46,12 +54,13 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 ## State
 
 - `internal/store` keeps devices, the Ram session and trips, the command
-  log, battery and fuel readings, fill-ups, the warm-up plan, trip tags
-  and service reminders: `Postgres` when `RAM_REMOTE_DATABASE_URL` is
-  set, else `Memory`. Consumers define small interfaces
+  log, battery and fuel readings, fill-ups, the warm-up plan, trip tags,
+  service reminders and passkeys: `Postgres` when `RAM_REMOTE_DATABASE_URL`
+  is set, else `Memory`. Consumers define small interfaces
   (`server.DeviceStore`, `uconnect.SessionStore`, `truck.TripStore`,
   `truck.BatteryStore`, `truck.FuelStore`, `truck.CommandLog`,
-  `truck.TripTagStore`, `truck.ServiceStore`, `warmup.Store`). Schema changes are new numbered
+  `truck.TripTagStore`, `truck.ServiceStore`, `warmup.Store`,
+  `auth.PasskeyStore`). Schema changes are new numbered
   files in `internal/store/migrations/`, never edits to old ones. Store
   specs run against a real Postgres started by the suite.
 - The Ram session is only ever stored sealed (AES-256-GCM, key from
@@ -65,7 +74,8 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   credential, fails loudly instead.
 - Settings come from the environment through `internal/config` (listen
   address, database URL and sealing key, map tile server and User-Agent,
-  and whether the scheduled warm-up may send). `Config` prints redacted.
+  the public HTTPS origin that enables passkeys, and whether the scheduled
+  warm-up may send). `Config` prints redacted.
   New settings go there, with a spec.
 - For local runs, `make db` starts a Postgres on `127.0.0.1:5433`
   (`cmd/devdb`, the same embedded binaries the store specs use) with its
@@ -274,6 +284,45 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   long text whatever its key. Test the redaction with fake data shaped
   like the real answer before handing a script over.
 
+## Passkeys
+
+- Touch ID / Face ID approval is built (`internal/auth`,
+  `server/passkey_api.go`, `web/passkey.js`). A device enrols a passkey in
+  Settings → Security → Touch ID / Face ID; "Ask before every command"
+  then asks for it instead of the typed PIN. The server checks the
+  assertion and sends the action with the sealed saved PIN. The PIN is
+  never typed or sent for an approval; if it's missing or refused, the app
+  opens the PIN screen and asks for a fresh approval.
+- `RAM_REMOTE_PUBLIC_URL` enables passkeys. It must be an HTTPS origin with
+  a hostname, such as `https://ram-connect.example.ts.net`; an IP address
+  is refused. The RP ID is the host and the origin is scheme://host (config
+  keeps only the lower-case origin, with a port if one was given). Empty
+  turns passkeys off, and every passkey endpoint answers
+  `passkey_unavailable`.
+- A credential belongs to one device cookie: the SHA-256 hash of
+  `ram_remote_device` is the WebAuthn user handle, and every read and write
+  is scoped to it. Signing out deletes that device's passkeys; signing out
+  on another device doesn't. Credentials live in `passkeys` (migration 012),
+  unsealed, with the library's JSON kept opaque.
+- An approval token is 32 random bytes, lasts 60 s, is single-use, and is
+  bound to the device hash and the action. Ceremony sessions last 5 minutes
+  and are single-use. The sign count is saved, and a clone warning rejects
+  the approval. User verification is required, and only platform
+  authenticators are offered.
+- The switch is a prompt on the device, not a server-enforced policy. The
+  device cookie is still the API credential, exactly as with "Ask for the
+  PIN": someone who steals the cookie can call the API without a biometric.
+  Passkeys stop a person holding an unlocked phone from tapping a command,
+  not a stolen cookie.
+- Never log a passkey token, assertion, credential or PIN. Failures use
+  `passkey_unavailable`, `passkey_not_set_up`, `passkey_not_found` or
+  `passkey_rejected` (all non-401), so a refused passkey never signs the app
+  out. The token rides in the command body as `passkeyToken` and is never
+  saved.
+- Start and stop still need the one-second hold, and unlock still needs its
+  second tap, with or without a passkey. Warm-up keeps using the saved PIN
+  and never asks for a passkey.
+
 ## Web and API
 
 - The PWA lives in `web/` and is embedded with `go:embed`. No inline scripts
@@ -304,9 +353,10 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   only a fallback.
 - Settings (`#settings`, `#themes`, `web/settings.js`/`.css`) is
   device-only: the theme is `palette`, light or dark is `theme`, and
-  whether commands ask for the PIN is `askPin` in localStorage, nothing
-  on the server. `web/early.js` is the one script that isn't deferred: it
-  applies the first two before the first paint, and must stay tiny.
+  whether commands ask for the PIN or a passkey is `askPin`/`askPasskey` in
+  localStorage, nothing on the server. `web/early.js` is the one script that
+  isn't deferred: it applies the first two before the first paint, and must
+  stay tiny.
   Choosing a theme fires `ram:palette` (`detail.palette`); the browser
   bar colour is read from the page's background, so it follows any
   theme.
@@ -467,8 +517,8 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   exist, and `internal/truck/actions.go` maps the app's actions to them.
   Wiping personal data (`ROCLRPERSDATA`) and the crank inhibitor
   (`ROCRANKINHIBITON`/`OFF`) are never added.
-- Start and stop need a one-second hold and unlock a second tap, until
-  passkeys replace them. Only one command runs at a time.
+- Start and stop need a one-second hold and unlock a second tap, with or
+  without a passkey. Only one command runs at a time.
 - A command never leaves a button stuck. The PWA gives it 90 s from the
   tap, a hard limit that cancels anything still waiting; each progress
   check is cut off at 15 s; the button resets in `finally`. Locate also

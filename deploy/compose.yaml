@@ -34,6 +34,9 @@ services:
       # The password is hex, so it needs no escaping in the URL.
       RAM_REMOTE_DATABASE_URL: postgres://ram_remote:${POSTGRES_PASSWORD}@postgres:5432/ram_remote?sslmode=disable
       RAM_REMOTE_SEALING_KEY: ${RAM_REMOTE_SEALING_KEY:?run make up, which writes ~/.config/ram-remote/compose.env}
+      # The HTTPS origin the browser opens, for passkeys (Touch ID / Face ID).
+      # Empty turns passkeys off; an IP address or plain HTTP is refused.
+      RAM_REMOTE_PUBLIC_URL: ${RAM_REMOTE_PUBLIC_URL:-}
     ports:
       # Every interface, like `make run`, so the phone can reach it over
       # Tailscale. RAM_REMOTE_PORT moves it if `make run` has 8080.

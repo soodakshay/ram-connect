@@ -59,7 +59,7 @@ var _ = Describe("The mileage log", func() {
 		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
 		logs = &bytes.Buffer{}
 		logger := slog.New(slog.NewTextHandler(logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-		handler = server.New(&fakeRamSession{}, ramTruck, devices, webFiles, logger)
+		handler = server.New(&fakeRamSession{}, ramTruck, devices, nil, webFiles, logger)
 
 		signIn := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader(goodSignIn))
 		signIn.Header.Set("Content-Type", "application/json")

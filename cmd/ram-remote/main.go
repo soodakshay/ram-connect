@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"ram-remote/internal/auth"
 	"ram-remote/internal/config"
 	"ram-remote/internal/server"
 	"ram-remote/internal/store"
@@ -60,9 +61,15 @@ func main() {
 	ramTruck.KeepService(state, uconnect.SystemClock{})
 	warmups := scheduleWarmups(settings, ramTruck, state, logger)
 
+	passkeys, err := auth.New(passkeyStore{state}, settings.PublicURL, logger)
+	if err != nil {
+		logger.Error("ram-remote can't start: check RAM_REMOTE_PUBLIC_URL", "error", err)
+		os.Exit(1)
+	}
+
 	httpServer := &http.Server{
 		Addr:              settings.ListenAddress,
-		Handler:           server.New(ramSession, truckWithWarmups{ramTruck, warmups}, state, web.Files, logger),
+		Handler:           server.New(ramSession, truckWithWarmups{ramTruck, warmups}, state, passkeys, web.Files, logger),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -88,6 +95,59 @@ type appState interface {
 	truck.TripTagStore
 	truck.ServiceStore
 	warmup.Store
+	SavePasskey(ctx context.Context, passkey store.Passkey) error
+	PasskeysForDevice(ctx context.Context, deviceHash []byte) ([]store.Passkey, error)
+	UpdatePasskeyUse(ctx context.Context, credentialID []byte, signCount uint32, usedAt time.Time) error
+	DeletePasskey(ctx context.Context, credentialID, deviceHash []byte) error
+	DeletePasskeysForDevice(ctx context.Context, deviceHash []byte) error
+}
+
+// passkeyStore adapts the app's store to what auth needs, so auth stays
+// free of the store's own types.
+type passkeyStore struct {
+	state appState
+}
+
+func (s passkeyStore) SavePasskey(ctx context.Context, passkey auth.Passkey) error {
+	return s.state.SavePasskey(ctx, store.Passkey{
+		CredentialID: passkey.CredentialID,
+		DeviceHash:   passkey.DeviceHash,
+		Name:         passkey.Name,
+		Credential:   passkey.Credential,
+		CreatedAt:    passkey.CreatedAt,
+		LastUsedAt:   passkey.LastUsedAt,
+	})
+}
+
+func (s passkeyStore) PasskeysForDevice(ctx context.Context, deviceHash []byte) ([]auth.Passkey, error) {
+	saved, err := s.state.PasskeysForDevice(ctx, deviceHash)
+	if err != nil {
+		return nil, err
+	}
+	passkeys := make([]auth.Passkey, len(saved))
+	for index, passkey := range saved {
+		passkeys[index] = auth.Passkey{
+			CredentialID: passkey.CredentialID,
+			DeviceHash:   passkey.DeviceHash,
+			Name:         passkey.Name,
+			Credential:   passkey.Credential,
+			CreatedAt:    passkey.CreatedAt,
+			LastUsedAt:   passkey.LastUsedAt,
+		}
+	}
+	return passkeys, nil
+}
+
+func (s passkeyStore) UpdatePasskeyUse(ctx context.Context, credentialID []byte, signCount uint32, usedAt time.Time) error {
+	return s.state.UpdatePasskeyUse(ctx, credentialID, signCount, usedAt)
+}
+
+func (s passkeyStore) DeletePasskey(ctx context.Context, credentialID, deviceHash []byte) error {
+	return s.state.DeletePasskey(ctx, credentialID, deviceHash)
+}
+
+func (s passkeyStore) DeletePasskeysForDevice(ctx context.Context, deviceHash []byte) error {
+	return s.state.DeletePasskeysForDevice(ctx, deviceHash)
 }
 
 // truckWithWarmups is the truck and its morning warm-up plan, which the
