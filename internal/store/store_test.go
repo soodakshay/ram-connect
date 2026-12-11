@@ -237,7 +237,7 @@ func openEmptyPostgres(ctx context.Context) *Postgres {
 	DeferCleanup(postgres.Close)
 	_, err = postgres.pool.Exec(ctx, `TRUNCATE devices, ram_session, trips, command_log,
 		warmup_schedule, battery_readings, plates, trip_tags, fuel_readings, fill_ups,
-		fuel_settings, service_items, passkeys CASCADE`)
+		fuel_settings, service_items, passkeys, receipt_scans CASCADE`)
 	Expect(err).NotTo(HaveOccurred())
 	return postgres
 }

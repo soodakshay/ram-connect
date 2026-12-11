@@ -11,6 +11,7 @@ import (
 	"github.com/go-webauthn/webauthn/protocol"
 
 	"ram-connect/internal/auth"
+	"ram-connect/internal/receipt"
 	"ram-connect/internal/store"
 	"ram-connect/internal/truck"
 	"ram-connect/internal/uconnect"
@@ -74,6 +75,9 @@ type Truck interface {
 	AddServiceItem(ctx context.Context, change truck.ServiceChange) (store.ServiceItem, error)
 	RecordService(ctx context.Context, itemID int64, done truck.ServiceDone) (truck.ServiceDone, error)
 	ForgetServiceRecord(ctx context.Context, recordID int64) error
+	ScanReceipt(ctx context.Context, photo []byte, fillUpID *int64) (receipt.ScanView, error)
+	Receipts(ctx context.Context, now time.Time) (receipt.ScanList, error)
+	ForgetReceipt(ctx context.Context, id int64) error
 }
 
 // The PWA only loads files from this server, so anything else is refused.
@@ -122,6 +126,9 @@ func New(ramSession RamSession, ramTruck Truck, deviceStore DeviceStore, passkey
 	mux.Handle("PUT /api/truck/fuel/fill-ups/{id}", devices.require(truckCalls.setFillUp))
 	mux.Handle("POST /api/truck/fuel/fill-ups", devices.require(truckCalls.addFillUp))
 	mux.Handle("PUT /api/truck/fuel/settings", devices.require(truckCalls.saveFuelSettings))
+	mux.Handle("POST /api/truck/fuel/receipts", devices.require(truckCalls.scanReceipt))
+	mux.Handle("GET /api/truck/fuel/receipts", devices.require(truckCalls.receipts))
+	mux.Handle("DELETE /api/truck/fuel/receipts/{id}", devices.require(truckCalls.forgetReceipt))
 	mux.Handle("GET /api/truck/service", devices.require(truckCalls.service))
 	mux.Handle("PUT /api/truck/service/items/{id}", devices.require(truckCalls.setServiceItem))
 	mux.Handle("POST /api/truck/service/items", devices.require(truckCalls.addServiceItem))

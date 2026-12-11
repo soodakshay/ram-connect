@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="passkey.css">
 <link rel="stylesheet" href="mileage.css">
 <link rel="stylesheet" href="fuel.css">
+<link rel="stylesheet" href="receipts.css">
 <link rel="stylesheet" href="service.css">
 <link rel="stylesheet" href="offline.css">
 <link rel="stylesheet" href="motion.css">
@@ -45,6 +46,7 @@
 <script src="passkey.js" defer></script>
 <script src="mileage.js" defer></script>
 <script src="fuel.js" defer></script>
+<script src="receipts.js" defer></script>
 <script src="service.js" defer></script>
 <script src="offline.js" defer></script>
 <script src="feedback.js" defer></script>
@@ -74,6 +76,7 @@
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
   <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></symbol>
   <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M15 4.5a4.5 4.5 0 0 0-4.3 5.9l-6.2 6.2a2 2 0 0 0 2.9 2.9l6.2-6.2A4.5 4.5 0 0 0 19.5 9l-2.7 2.7-2.6-.9-.9-2.6L16 5.5a4.5 4.5 0 0 0-1-1z"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.3l1.4-2h5.6l1.4 2h2.3A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20"/><path d="M3.5 20h12"/><path d="M7.5 8h4"/><path d="M14 11h1.5a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 0 3 0V8.5L17.5 6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-forward" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
@@ -388,6 +391,10 @@
           </label>
           <button type="submit" class="primary fuel-ask-save">Save</button>
         </div>
+        <p id="fuel-ask-receipt" class="fuel-ask-receipt" role="status" hidden></p>
+        <button id="fuel-ask-scan" type="button" class="secondary receipt-button" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Scan the receipt
+        </button>
         <button id="fuel-ask-dismiss" type="button" class="link-button">That wasn't a fill-up</button>
       </form>
     </div>
@@ -753,6 +760,22 @@
       <button type="submit" class="primary">Add it</button>
     </div>
   </form>
+  <!-- Photos of receipts, read on the home server (receipts.js). Hidden
+       when the server has no reader. -->
+  <section id="receipts" class="card receipts" aria-labelledby="receipts-title" hidden>
+    <div class="receipts-head">
+      <span class="round round-coral" aria-hidden="true"><svg class="icon"><use href="#i-camera"/></svg></span>
+      <div class="receipts-head-text">
+        <h2 id="receipts-title" class="fuel-section-title">Receipts</h2>
+        <p class="muted fuel-hint">Snap the receipt or the pump's screen. The home server reads the total, litres and price.</p>
+      </div>
+    </div>
+    <button id="receipt-scan" type="button" class="primary receipt-button">
+      <svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Scan a receipt
+    </button>
+    <ul id="receipt-list" class="receipt-list"></ul>
+  </section>
+  <input id="receipt-photo" type="file" accept="image/*" hidden>
   <p id="fuel-status" class="muted center" hidden></p>
   <div id="fuel-months" class="fuel-months"></div>
   <p class="muted fuel-method">Cost per 100 km is each drive's fuel at the price of the fill-up before it, over the distance driven.</p>

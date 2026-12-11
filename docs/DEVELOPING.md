@@ -63,6 +63,7 @@ phone (PWA) --HTTPS--> Tailscale Serve --> ram-connect (Go) --HTTPS--> Stellanti
 | `internal/streetmap` | OpenStreetMap tile fetching and stitching. |
 | `internal/warmup` | Warm-up plan and the once-a-minute scheduler. |
 | `internal/auth` | WebAuthn passkeys: enrolment, assertions and approval tokens. |
+| `internal/receipt` | Fuel receipt photos: the queue, its background reader and the vision model client. |
 | `web` | The PWA: HTML, CSS, JS and icons. |
 | `terraform` | A hosted Ubuntu VM with Docker, Tailscale and HTTPS. |
 
@@ -154,6 +155,17 @@ the host and the origin is `scheme://host`.
   presence and user verification) are not unit-tested, so enrol with a browser
   virtual authenticator (Chrome DevTools → WebAuthn) or a real iPhone before
   trusting a release. There is no passkey-specific web spec yet.
+
+## Fuel receipts
+
+A receipt's photo is queued in `receipt_scans` and read in the background by
+a vision model behind an OpenAI-compatible API (`internal/receipt`); the app
+checks back and fills in the fill-up's form, which the owner saves. It's off
+unless `RAM_CONNECT_RECEIPT_READER_URL` is set. To try it with `make run`,
+point that at an LM Studio the Mac can reach, such as
+`http://127.0.0.1:1234/v1` for one on the Mac, with a vision model loaded
+(`RAM_CONNECT_RECEIPT_READER_MODEL` names it). The specs use an `httptest`
+LM Studio and a fake model; see AGENTS.md, "Fuel receipts", for the rules.
 
 ## The web app
 
