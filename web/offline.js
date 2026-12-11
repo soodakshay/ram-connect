@@ -46,6 +46,7 @@
       vin: liveTruck.vin,
       status: liveTruck.status,
       doorState: liveTruck.doorState,
+      engineState: liveTruck.engineState,
     };
     writeCopy(copy);
   }

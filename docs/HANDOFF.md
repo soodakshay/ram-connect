@@ -1078,6 +1078,19 @@ the pins and the image together if the development machine moves to a newer Go.
     browser virtual authenticator or a real iPhone before trusting a release.
     There is no passkey-specific web spec yet.
 
+- Dec 10, 2026: the engine no longer shows running after it stopped.
+  The truck reported its engine ON and sent no report when the remote
+  start ran out, so home kept saying "Getting comfy" and offered "Hold to
+  stop" with the truck off. The overview now carries `engineState`
+  (`internal/truck/engine_state.go`), like `doorState`: the newer of the
+  report (`engineReportedAt`, the remote status's own time) and the last
+  start or stop Ram confirmed, and a "running" older than 15 minutes (a
+  remote start's length) is taken as stopped (`source: "timed_out"`). The
+  PWA goes by it, times out a running engine itself while it stays open,
+  and keeps it in the offline copy. Known limit: on a drive longer than
+  15 minutes with no new report, home says stopped. The scheduled warm-up
+  still reads the raw report, which only makes it skip more often.
+
 ## Next steps
 
 Feature queue (the owner, Dec 8): one at a time, each its own agent, starting

@@ -1199,9 +1199,25 @@ function renderTruck() {
   renderHealth(status.health);
 }
 
+// currentEngineOn is whether the engine is running. The server sends the
+// newest word it has (the truck's report, or a start or stop Ram confirmed
+// since, with a running engine taken as stopped once a remote start would
+// have run out); a command this device just saw work can be newer still.
+// Null when nobody said.
 function currentEngineOn() {
   if (!truck) return null;
-  return expectedOr('engineOn', truck.status.engineOn, truck.status);
+  const known = truck.engineState || null;
+  const knownAt = known && known.at ? Date.parse(known.at) : 0;
+  if (expectationHolds('engineOn', knownAt)) return expectation.engineOn;
+  if (!known) return null;
+  return runningUnlessRunOut(known.running, knownAt);
+}
+
+// A remote start stops on its own after remoteStartLength and the truck
+// sends no report when it does, so an old "running" is taken as stopped.
+function runningUnlessRunOut(running, since) {
+  if (running && since && Date.now() - since >= remoteStartLength) return false;
+  return running;
 }
 
 // doorStateNow is whether the truck is locked, and since when. The server
@@ -1244,13 +1260,6 @@ function moodFor(engineOn, locked) {
   if (locked === true) return 'Locked and cozy';
   if (locked === false) return 'Unlocked, heads up';
   return 'Parked';
-}
-
-// expectedOr returns what the truck reported, unless a command changed it
-// after that report.
-function expectedOr(field, reported, status) {
-  const reportedAt = status.updatedAt ? Date.parse(status.updatedAt) : 0;
-  return expectationHolds(field, reportedAt) ? expectation[field] : reported;
 }
 
 // expectationHolds says a command this device saw work is newer than what
@@ -1854,9 +1863,13 @@ function setUpControls() {
 }
 
 // tick keeps the countdown and the vent card current between reports.
+// tick keeps the countdown going, and redraws home when a remote start
+// runs out while the app is open.
 function tick() {
   if (currentScreen !== 'home' || !truck || commandRunning) return;
-  renderStartButton(currentEngineOn() === true);
+  const running = currentEngineOn() === true;
+  if (running !== byId('home-hero').classList.contains('running')) renderTruck();
+  else renderStartButton(running);
   renderVent();
 }
 

@@ -108,15 +108,19 @@ type Status struct {
 	Doors []Door `json:"doors"`
 	// DoorsReportedAt is when the truck said how its doors were. Commands
 	// don't bring a new report, so a lock sent since can be newer.
-	DoorsReportedAt *time.Time   `json:"doorsReportedAt,omitempty"`
-	EngineOn        *bool        `json:"engineOn,omitempty"`
-	Fuel            Fuel         `json:"fuel"`
-	Tires           []Tire       `json:"tires"`
-	TrailerTires    []Tire       `json:"trailerTires,omitempty"`
-	Odometer        *Measurement `json:"odometer,omitempty"`
-	Location        *Location    `json:"location,omitempty"`
-	Health          *Health      `json:"health,omitempty"`
-	UpdatedAt       *time.Time   `json:"updatedAt,omitempty"`
+	DoorsReportedAt *time.Time `json:"doorsReportedAt,omitempty"`
+	EngineOn        *bool      `json:"engineOn,omitempty"`
+	// EngineReportedAt is when the truck said whether its engine was on.
+	// A remote start stops on its own without a new report, so an old
+	// "on" says little about now.
+	EngineReportedAt *time.Time   `json:"engineReportedAt,omitempty"`
+	Fuel             Fuel         `json:"fuel"`
+	Tires            []Tire       `json:"tires"`
+	TrailerTires     []Tire       `json:"trailerTires,omitempty"`
+	Odometer         *Measurement `json:"odometer,omitempty"`
+	Location         *Location    `json:"location,omitempty"`
+	Health           *Health      `json:"health,omitempty"`
+	UpdatedAt        *time.Time   `json:"updatedAt,omitempty"`
 }
 
 type vehicleListAnswer struct {
@@ -243,9 +247,10 @@ var (
 func buildStatus(info vehicleInfoAnswer, remote remoteStatusAnswer, location locationAnswer) Status {
 	fuel := info.VehicleInfo.Fuel
 	return Status{
-		Doors:           doorsFrom(remote),
-		DoorsReportedAt: doorsReportedAt(remote),
-		EngineOn:        statusIs(remote.Engine.Status, "ON"),
+		Doors:            doorsFrom(remote),
+		DoorsReportedAt:  doorsReportedAt(remote),
+		EngineOn:         statusIs(remote.Engine.Status, "ON"),
+		EngineReportedAt: engineReportedAt(remote),
 		Fuel: Fuel{
 			Percent:    fuel.AmountLevel.pointer(),
 			Low:        fuel.IsLow.value,
@@ -278,6 +283,15 @@ func doorsFrom(remote remoteStatusAnswer) []Door {
 // report said how the doors were.
 func doorsReportedAt(remote remoteStatusAnswer) *time.Time {
 	if len(doorsFrom(remote)) == 0 {
+		return nil
+	}
+	return timeFromMillis(remote.Timestamp)
+}
+
+// engineReportedAt is the remote status's own time, given only when the
+// report said whether the engine was on.
+func engineReportedAt(remote remoteStatusAnswer) *time.Time {
+	if statusIs(remote.Engine.Status, "ON") == nil {
 		return nil
 	}
 	return timeFromMillis(remote.Timestamp)
