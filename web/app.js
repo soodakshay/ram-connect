@@ -35,7 +35,7 @@ const confirmWindow = 3 * 1000;
 // Tires show in psi (the owner's call, Dec 8); Ram reports kPa.
 const kilopascalsPerPSI = 6.894757;
 
-const screens = ['loading', 'login', 'home', 'trips', 'trip-detail', 'activity', 'settings', 'themes', 'passkeys', 'pin-screen', 'fuel', 'service'];
+const screens = ['loading', 'login', 'home', 'trips', 'trip-detail', 'activity', 'settings', 'themes', 'passkeys', 'pin-screen', 'fuel', 'service', 'battery'];
 let currentScreen = 'loading';
 
 let truck = null;
@@ -86,6 +86,7 @@ const messages = {
   network: "Can't reach ram-remote. Are you on the tailnet?",
   storage_unavailable: "The server's database isn't answering. Try again in a bit.",
   bad_request: "The app asked for something the server didn't understand. Reload the app and try again.",
+  bad_battery_range: "The server can't show the battery over that stretch. Try another one.",
   bad_zone: "The server didn't recognise this phone's time zone, so it couldn't add up the stats.",
   bad_warmup_plan: "The server couldn't read that warm-up plan. Reload the app and try again.",
   bad_warmup_time: 'Pick a start time for the warm-up.',
@@ -1394,7 +1395,6 @@ function renderHealth(health) {
 
 function healthRows(health) {
   return [
-    ['Battery', batteryText(health)],
     ['Oil level', percentText(health.oilLevel)],
     ['Oil pressure', health.oilPressure ? pressureText(health.oilPressure) : ''],
     ['Oil temperature', temperatureText(health.oilTemperature)],
@@ -1410,12 +1410,6 @@ function healthRow([label, value]) {
   const detail = document.createElement('dd');
   detail.textContent = value;
   return [term, detail];
-}
-
-function batteryText(health) {
-  const parts = [percentText(health.batteryCharge)];
-  if (health.batteryVolts !== undefined) parts.push(health.batteryVolts.toFixed(1) + ' V');
-  return parts.filter(Boolean).join(' · ');
 }
 
 function percentText(percent) {

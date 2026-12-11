@@ -1,22 +1,38 @@
-/* The battery watch in the "Under the hood" card (battery.js). Colours come
-   from app.css's pairs, so dark mode follows. Nothing here moves. */
+/* The battery: the home card and the Battery screen (battery.js). Colours
+   come from app.css's pairs, so dark mode and every theme follow: mint is
+   fine, amber is worth watching, coral is low. Still, like app.css;
+   anything that moves belongs in motion.css. */
 
-.battery-watch {
-  display: grid;
-  gap: 4px;
-  padding-top: 8px;
-  border-top: 1px solid var(--card-border);
+/* Folded, it sits with the other cards that open a screen. */
+@media (width < 640px) {
+  .home-battery { order: 9; }
 }
 
-.battery-watch-head {
+.battery-card { gap: 10px; }
+.battery-card-head {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2px 12px;
-  font-size: 12px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--ink);
+  text-align: left;
 }
-
-.battery-trend { font-weight: 700; color: var(--ink); }
+.battery-card-icon { flex-shrink: 0; background: var(--mint-soft); color: var(--mint-ink); border-color: transparent; }
+.battery-card.watch .battery-card-icon,
+.battery-card.weakening .battery-card-icon { background: var(--amber-soft); color: var(--amber-mid); }
+.battery-card.low .battery-card-icon { background: var(--coral-soft); color: var(--coral-mid); }
+.battery-card-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.battery-kicker { font-size: 13px; font-weight: 600; }
+.battery-card-reading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.battery-charge { font-size: 22px; font-weight: 800; }
+.battery-volts { font-size: 14px; font-weight: 700; }
+.battery-trend { font-size: 13px; font-weight: 700; color: var(--ink); }
+.battery-card-go { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
 
 .battery-spark {
   display: block;
@@ -25,15 +41,16 @@
   overflow: visible;
 }
 
-.battery-spark path { fill: none; vector-effect: non-scaling-stroke; }
+.battery-spark path,
+.battery-chart path { fill: none; vector-effect: non-scaling-stroke; }
 
-.battery-spark .battery-low-line {
+.battery-low-line {
   stroke: var(--muted);
   stroke-width: 1;
   stroke-dasharray: 3 3;
 }
 
-.battery-spark .battery-line {
+.battery-line {
   stroke: var(--mint-bar);
   stroke-width: 2;
   stroke-linecap: round;
@@ -48,11 +65,66 @@
   stroke-linecap: round;
 }
 
-.battery-watch.watch .battery-line,
-.battery-watch.watch .battery-dot { stroke: var(--amber-mid); }
+.battery-card.watch .battery-line,
+.battery-card.watch .battery-dot { stroke: var(--amber-mid); }
+.battery-card.low .battery-line,
+.battery-card.low .battery-dot { stroke: var(--coral); }
 
-.battery-watch.low .battery-line,
-.battery-watch.low .battery-dot { stroke: var(--coral); }
+.battery-note { margin: 0; font-size: 13px; font-weight: 600; }
+.battery-card.weakening .battery-note,
+.battery-card.watch .battery-note { color: var(--amber-mid); }
+.battery-card.low .battery-note { color: var(--coral-mid); }
+
+/* The Battery screen */
+.battery-now { gap: 6px; }
+.battery-now-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.battery-now-charge { margin: 0; font-size: 40px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+.battery-now-detail { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.battery-now .battery-note { color: var(--amber-mid); }
+.battery-chip {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--mint-soft);
+  color: var(--mint-ink);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.battery-chip.watch { background: var(--amber-soft); color: var(--amber-ink); }
+.battery-chip.low { background: var(--coral-soft); color: var(--coral-dark); }
+
+.battery-range { grid-template-columns: repeat(4, 1fr); }
+
+#battery-charts { display: flex; flex-direction: column; gap: 12px; }
+.battery-chart-card { gap: 6px; }
+.battery-chart-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; }
+.battery-section-title { margin: 0; font-size: 17px; font-weight: 800; color: var(--ink); }
+.battery-readout { font-size: 13px; font-weight: 700; }
+
+.battery-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  user-select: none;
+}
+.battery-chart .battery-grid { stroke: var(--card-border); stroke-width: 1; }
+.battery-chart .battery-axis { fill: var(--muted); font-size: 10px; font-weight: 600; }
+.battery-chart .battery-low-zone { fill: var(--coral-soft); opacity: 0.5; }
+.battery-chart .battery-band { fill: var(--mint-soft); }
+.battery-chart path.battery-area { fill: var(--mint-soft); opacity: 0.7; stroke: none; }
+.battery-chart .battery-volts-line { stroke: var(--lavender-ink); }
+.battery-chart .battery-point {
+  stroke: var(--mint-bar);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.battery-chart .battery-volts-line ~ .battery-point { stroke: var(--lavender-ink); }
+.battery-chart .battery-point.low { stroke: var(--coral); }
+/* The reading picked on the graph: a thin line down and a dot on it. */
+.battery-chart .battery-marker-line { stroke: var(--ink); stroke-width: 1; }
+.battery-chart .battery-marker-dot { stroke: var(--ink); stroke-width: 9; stroke-linecap: round; }
 
 .battery-legend {
   display: flex;
@@ -60,15 +132,33 @@
   justify-content: flex-end;
   gap: 6px;
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 1.35;
 }
-
 .battery-legend-dash {
+  flex-shrink: 0;
   width: 16px;
   border-top: 1px dashed var(--muted);
 }
+.battery-legend-band {
+  flex-shrink: 0;
+  width: 16px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--mint-soft);
+}
 
-.battery-note { margin: 0; font-size: 13px; font-weight: 600; }
-.battery-watch.weakening .battery-note { color: var(--amber-mid); }
-.battery-watch.watch .battery-note { color: var(--amber-mid); }
-.battery-watch.low .battery-note { color: var(--coral-mid); }
+.battery-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr));
+  gap: 10px;
+}
+.battery-insight { gap: 2px; padding: 12px 14px; }
+.battery-insight p { margin: 0; }
+.battery-insight-label { font-size: 12px; font-weight: 700; }
+.battery-insight-value { font-size: 22px; font-weight: 800; color: var(--ink); }
+.battery-insight-detail { font-size: 12px; font-weight: 600; line-height: 1.35; }
+.battery-insight.watch .battery-insight-value { color: var(--amber-ink); }
+.battery-insight.low .battery-insight-value { color: var(--coral-dark); }
+
+.battery-method { margin: 0; font-size: 13px; line-height: 1.4; }
