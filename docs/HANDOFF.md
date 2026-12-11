@@ -1116,6 +1116,14 @@ the pins and the image together if the development machine moves to a newer Go.
   see whether the 502s are a rate limit (they clear when asked slowly) or
   numbers with no trip (they're refused every round).
 
+- Dec 11, 2026: the first sync round on the VM showed three faults, now
+  fixed. It never asked for the holes between saved trips (231, 230), since
+  the older walk started below the oldest saved trip; it now starts at the
+  top of the saved run. It asked 233 twice in one round. And when told to
+  stop, it could still ask Ram once, depending on which ready channel Go
+  picked (a flaky spec). Still to learn from the log: whether 233 and 228
+  keep answering 502 when asked slowly.
+
 ## Next steps
 
 Feature queue (the owner, Dec 8): one at a time, each its own agent, starting
