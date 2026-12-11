@@ -188,6 +188,7 @@ var _ = Describe("Truck", func() {
 			Expect(err).NotTo(HaveOccurred())
 			Expect(overview).To(Equal(truck.Overview{
 				Name: "Big Red", Year: 2026, VIN: "FAKEVIN0000000001", Status: ramAPI.status,
+				EngineState: &truck.EngineState{Running: true, Source: truck.EngineFromReport},
 			}))
 			Expect(ramAPI.statusVINs).To(Equal([]string{"FAKEVIN0000000001"}))
 		})

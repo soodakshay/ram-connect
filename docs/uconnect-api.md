@@ -263,7 +263,9 @@ the owner decides otherwise.
 - **Fuel:** `fuel_amount` (from `fuelAmountLevel`, likely a percent; the
   app shows it as one, so check it against the truck's gauge),
   `distance_to_empty` (km), `fuel_low`.
-- **Engine:** `ignition_on`.
+- **Engine:** `ignition_on`, as of `remote/status/`'s `timestamp`. The
+  truck sends no report when a remote start runs out (Dec 10), so an old
+  "ON" isn't trusted past 15 minutes (see `engineState`).
 - **Other:** odometer (km), battery voltage, oil level (%).
 - **Location:** latitude and longitude with a timestamp.
 - **Timestamps:** `timestamp_info` and `timestamp_status`, for "2 min ago".

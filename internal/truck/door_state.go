@@ -15,8 +15,9 @@ const (
 	DoorsFromCommand = "command"
 )
 
-// The newest commands looked through for a lock or unlock Ram confirmed.
-const doorCommandsLooked = 20
+// The newest commands looked through for a lock, unlock, start or stop Ram
+// confirmed.
+const commandsLooked = 20
 
 // DoorState is whether the truck is locked, by the newest word on it: the
 // truck's own report, or a lock or unlock Ram confirmed since. The truck
@@ -31,10 +32,10 @@ type DoorState struct {
 }
 
 // doorState is the newer of the truck's report and the last lock or unlock
-// Ram confirmed. It's nil when neither says anything.
-func (t *Truck) doorState(ctx context.Context, vin string, status uconnect.Status) *DoorState {
+// Ram confirmed among records. It's nil when neither says anything.
+func doorState(status uconnect.Status, records []store.CommandRecord) *DoorState {
 	reported := reportedDoorState(status)
-	confirmed := t.confirmedDoorCommand(ctx, vin)
+	confirmed := confirmedDoorCommand(records)
 	if confirmed != nil && (reported == nil || confirmed.At.After(reported.At)) {
 		return confirmed
 	}
@@ -61,17 +62,23 @@ func allLocked(doors []uconnect.Door) bool {
 	return true
 }
 
-// confirmedDoorCommand is the newest lock or unlock in the command log that
-// Ram said worked. Trouble reading the log only means the report is used.
-func (t *Truck) confirmedDoorCommand(ctx context.Context, vin string) *DoorState {
+// recentCommands are the newest commands in the log, for the doors and the
+// engine. Trouble reading the log only means the truck's report is used.
+func (t *Truck) recentCommands(ctx context.Context, vin string) []store.CommandRecord {
 	if t.activity == nil {
 		return nil
 	}
-	records, err := t.activity.log.RecentCommands(ctx, vin, doorCommandsLooked)
+	records, err := t.activity.log.RecentCommands(ctx, vin, commandsLooked)
 	if err != nil {
-		t.activity.noteDoorLogTrouble(err)
+		t.activity.noteCommandLogTrouble(err)
 		return nil
 	}
+	return records
+}
+
+// confirmedDoorCommand is the newest lock or unlock among records that Ram
+// said worked.
+func confirmedDoorCommand(records []store.CommandRecord) *DoorState {
 	var newest *DoorState
 	for _, record := range records {
 		state, confirmed := doorStateAfter(record)
@@ -109,12 +116,12 @@ func doneAt(record store.CommandRecord) time.Time {
 	return record.Outcome.At
 }
 
-// noteDoorLogTrouble logs a failed read of the command log, unless the
+// noteCommandLogTrouble logs a failed read of the command log, unless the
 // browser gave up on the request.
-func (a *activityKeeper) noteDoorLogTrouble(err error) {
+func (a *activityKeeper) noteCommandLogTrouble(err error) {
 	if errors.Is(err, context.Canceled) {
-		a.logger.Debug("The app stopped waiting while the doors were being worked out")
+		a.logger.Debug("The app stopped waiting while the doors and engine were being worked out")
 		return
 	}
-	a.logger.Warn("Couldn't read the command log, so the doors are as the truck last reported", "error", err)
+	a.logger.Warn("Couldn't read the command log, so the doors and engine are as the truck last reported", "error", err)
 }

@@ -426,6 +426,14 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   `status.doors`: it's the newer of the truck's report and the last lock
   or unlock Ram confirmed, since the report goes stale after a command.
   The chip says when (`Locked · 6:41 PM`). Only succeeded commands count.
+- Whether the engine is running comes from the overview's `engineState`
+  (`internal/truck/engine_state.go`), never straight from
+  `status.engineOn`: the newer of the report (`engineReportedAt`) and the
+  last start or stop Ram confirmed, and a "running" older than a remote
+  start's 15 minutes counts as stopped (`timed_out`), since the truck
+  sends no report when a remote start runs out. The PWA times it out the
+  same way while open (`runningUnlessRunOut`). Doors and engine share one
+  read of the command log per overview.
 - Each feature has its own `web/<feature>.js` and `.css` (activity,
   battery, stats, extras, warmup), loaded after `app.js`/`app.css` and
   before `motion.*`; `web.go` embeds by pattern, so new files need no edit

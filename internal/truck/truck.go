@@ -63,6 +63,8 @@ type Overview struct {
 	Status uconnect.Status `json:"status"`
 	// DoorState is the newest word on the locks (door_state.go).
 	DoorState *DoorState `json:"doorState,omitempty"`
+	// EngineState is the newest word on the engine (engine_state.go).
+	EngineState *EngineState `json:"engineState,omitempty"`
 }
 
 // Truck is the first vehicle on the signed-in account.
@@ -127,8 +129,12 @@ func (t *Truck) Overview(ctx context.Context) (Overview, error) {
 	t.rememberPlace(vehicle.VIN, status.Location)
 	t.recordBattery(ctx, vehicle.VIN, status)
 	t.recordFuel(ctx, vehicle.VIN, status)
-	doorState := t.doorState(ctx, vehicle.VIN, status)
-	return Overview{Name: vehicle.DisplayName(), Year: vehicle.Year, VIN: vehicle.VIN, Status: status, DoorState: doorState}, nil
+	commands := t.recentCommands(ctx, vehicle.VIN)
+	return Overview{
+		Name: vehicle.DisplayName(), Year: vehicle.Year, VIN: vehicle.VIN, Status: status,
+		DoorState:   doorState(status, commands),
+		EngineState: engineState(status, commands, t.now()),
+	}, nil
 }
 
 // Send sends the action's command with the saved PIN and returns the ID to

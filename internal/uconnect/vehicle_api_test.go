@@ -203,6 +203,23 @@ var _ = Describe("VehicleAPI", func() {
 				Expect(status.DoorsReportedAt).To(BeNil())
 			})
 
+			It("dates the engine by the time the truck reported it", func() {
+				status, err := api.Status(ctx, access, fakeVIN)
+
+				Expect(err).NotTo(HaveOccurred())
+				Expect(status.EngineReportedAt).To(HaveValue(Equal(time.UnixMilli(1765227600000).UTC())))
+			})
+
+			It("gives no engine time when the report said nothing about the engine", func() {
+				cloud.Answer(remoteStatusPath, answerWith(`{"doors": {"driver": {"status": "LOCKED"}}, "timestamp": 1765227600000}`))
+
+				status, err := api.Status(ctx, access, fakeVIN)
+
+				Expect(err).NotTo(HaveOccurred())
+				Expect(status.EngineOn).To(BeNil())
+				Expect(status.EngineReportedAt).To(BeNil())
+			})
+
 			It("says the engine is on when it is", func() {
 				cloud.Answer(remoteStatusPath, answerWith(`{"engine": {"status": "ON"}}`))
 
