@@ -393,10 +393,19 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 - Anything from the PWA that ends up in a Ram URL is checked first: command
   IDs against `commandIDPattern`, trip numbers parsed as whole numbers
   (and `uconnect` takes them as `int`, so only digits reach the path).
-- Ram is never asked in a burst. Trip pages read two trips at a time and
-  the PWA pauses between pages that asked Ram; ten calls at once got
-  pages turned away (Dec 8). A page shows what came back and says how
-  many trips are `missing`, rather than failing whole.
+- Ram is never asked in a burst. Trips come only from the server's trip
+  sync (`truck/trip_sync.go`): one call at a time, 5 s apart, the pause
+  doubling after each refusal (at most 2 minutes), the round ended after
+  three refusals in a row, at most 60 calls a round, a round 30 s after
+  start, then every 15 minutes or when All trips is opened (not within 2
+  minutes of the last). A round reads the last trip, walks down to the
+  saved ones (not across a jump of more than 200 numbers, like
+  4490001229 after 234), retries trips Ram refused before, then carries on
+  back through older trips until 25 numbers in a row have no trip. A trip
+  refused in four rounds is given up on until a restart. The PWA and
+  `GET /api/truck/trips/saved?before=` read only saved trips, sorted by
+  start time on the phone; the trip map reads Ram only for a trip the
+  sync hasn't saved yet.
 - Street maps come from OpenStreetMap's tile server through
   `internal/streetmap`, following its tile policy: an app User-Agent with
   no personal details, at most two downloads at a time, every tile kept a

@@ -46,14 +46,29 @@ func (t *Truck) TripMap(ctx context.Context, tripNumber int, size TripMapSize) (
 	if err != nil {
 		return nil, err
 	}
-	outcome := t.tripNumbered(ctx, access, vehicle.VIN, tripNumber)
-	if err := errors.Join(outcome.storeErr, outcome.ramErr); err != nil {
+	trip, err := t.tripNumbered(ctx, access, vehicle.VIN, tripNumber)
+	if err != nil {
 		return nil, err
 	}
-	if len(outcome.trip.Route) == 0 {
+	if len(trip.Route) == 0 {
 		return nil, ErrNoRoute
 	}
-	return t.mapMaker.RoutePicture(ctx, mapPoints(outcome.trip.Route), dimensions.X, dimensions.Y)
+	return t.mapMaker.RoutePicture(ctx, mapPoints(trip.Route), dimensions.X, dimensions.Y)
+}
+
+// tripNumbered gives the saved trip, or reads it from Ram and saves it.
+// Only the last drive's card can name a trip the sync hasn't saved yet, so
+// this asks Ram about one trip at most.
+func (t *Truck) tripNumbered(ctx context.Context, access uconnect.Access, vin string, number int) (uconnect.Trip, error) {
+	trip, saved, err := t.tripStore.SavedTrip(ctx, vin, number)
+	if err != nil || saved {
+		return trip, err
+	}
+	trip, err = t.ramAPI.Trip(ctx, access, vin, number)
+	if err != nil {
+		return uconnect.Trip{}, err
+	}
+	return trip, t.tripStore.SaveTrip(ctx, vin, number, trip)
 }
 
 func mapPoints(route []uconnect.RoutePoint) []streetmap.Point {

@@ -110,18 +110,30 @@ func (m *Memory) SavedTrip(_ context.Context, vin string, number int) (uconnect.
 	return trip, saved, nil
 }
 
-func (m *Memory) NewestSavedTrips(_ context.Context, vin string, count int) ([]uconnect.Trip, error) {
+func (m *Memory) SavedTripsBelow(_ context.Context, vin string, below, count int) ([]uconnect.Trip, error) {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	numbers := make([]int, 0, len(m.trips[vin]))
-	for number := range m.trips[vin] {
-		numbers = append(numbers, number)
-	}
-	slices.SortFunc(numbers, func(a, b int) int { return cmp.Compare(b, a) })
-
+	numbers := slices.DeleteFunc(m.tripNumbers(vin), func(number int) bool { return below != 0 && number >= below })
 	trips := []uconnect.Trip{}
 	for _, number := range numbers[:min(count, len(numbers))] {
 		trips = append(trips, m.trips[vin][number])
 	}
 	return trips, nil
+}
+
+func (m *Memory) SavedTripNumbers(_ context.Context, vin string) ([]int, error) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	return m.tripNumbers(vin), nil
+}
+
+// tripNumbers are the saved trips' numbers, highest first. The caller holds
+// the lock.
+func (m *Memory) tripNumbers(vin string) []int {
+	numbers := make([]int, 0, len(m.trips[vin]))
+	for number := range m.trips[vin] {
+		numbers = append(numbers, number)
+	}
+	slices.SortFunc(numbers, func(a, b int) int { return cmp.Compare(b, a) })
+	return numbers
 }

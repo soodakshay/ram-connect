@@ -31,7 +31,8 @@ type Keeper interface {
 type TripStore interface {
 	SaveTrip(ctx context.Context, vin string, number int, trip uconnect.Trip) error
 	SavedTrip(ctx context.Context, vin string, number int) (uconnect.Trip, bool, error)
-	NewestSavedTrips(ctx context.Context, vin string, count int) ([]uconnect.Trip, error)
+	SavedTripsBelow(ctx context.Context, vin string, below, count int) ([]uconnect.Trip, error)
+	SavedTripNumbers(ctx context.Context, vin string) ([]int, error)
 	SavedTripsSince(ctx context.Context, vin string, since time.Time) ([]uconnect.Trip, error)
 }
 
@@ -105,6 +106,9 @@ type Truck struct {
 
 	// Set by KeepService (service.go); nil keeps no service reminders.
 	service *serviceKeeper
+
+	// Set by SyncTrips (trip_sync.go); nil saves no trips.
+	tripSync *tripSync
 
 	// Counts wrong PINs (pin.go).
 	pins *pinGuard

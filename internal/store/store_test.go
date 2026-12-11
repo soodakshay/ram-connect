@@ -20,7 +20,8 @@ type stateStore interface {
 	DeleteSession(ctx context.Context) error
 	SaveTrip(ctx context.Context, vin string, number int, trip uconnect.Trip) error
 	SavedTrip(ctx context.Context, vin string, number int) (uconnect.Trip, bool, error)
-	NewestSavedTrips(ctx context.Context, vin string, count int) ([]uconnect.Trip, error)
+	SavedTripsBelow(ctx context.Context, vin string, below, count int) ([]uconnect.Trip, error)
+	SavedTripNumbers(ctx context.Context, vin string) ([]int, error)
 }
 
 var testSealingKey = []byte("fake-sealing-key-of-32-bytes-ok!")
@@ -174,14 +175,37 @@ func describeStore(name string, open func(ctx context.Context) stateStore) bool 
 					Expect(state.SaveTrip(ctx, vin, number, fakeStoredTrip(number, now))).To(Succeed())
 				}
 
-				newest, err := state.NewestSavedTrips(ctx, vin, 3)
+				newest, err := state.SavedTripsBelow(ctx, vin, 0, 3)
 
 				Expect(err).NotTo(HaveOccurred())
 				Expect(tripIDs(newest)).To(Equal([]string{"200", "199", "198"}))
 			})
 
+			It("lists the saved trips below a number, for the next page", func() {
+				for _, number := range []int{198, 200, 197, 199} {
+					Expect(state.SaveTrip(ctx, vin, number, fakeStoredTrip(number, now))).To(Succeed())
+				}
+
+				older, err := state.SavedTripsBelow(ctx, vin, 199, 10)
+
+				Expect(err).NotTo(HaveOccurred())
+				Expect(tripIDs(older)).To(Equal([]string{"198", "197"}))
+			})
+
+			It("lists the saved trip numbers, highest first", func() {
+				for _, number := range []int{198, 200, 197} {
+					Expect(state.SaveTrip(ctx, vin, number, fakeStoredTrip(number, now))).To(Succeed())
+				}
+				Expect(state.SaveTrip(ctx, "FAKEVIN0000000002", 500, fakeStoredTrip(500, now))).To(Succeed())
+
+				numbers, err := state.SavedTripNumbers(ctx, vin)
+
+				Expect(err).NotTo(HaveOccurred())
+				Expect(numbers).To(Equal([]int{200, 198, 197}))
+			})
+
 			It("lists nothing for a truck without saved trips", func() {
-				newest, err := state.NewestSavedTrips(ctx, vin, 10)
+				newest, err := state.SavedTripsBelow(ctx, vin, 0, 10)
 
 				Expect(err).NotTo(HaveOccurred())
 				Expect(newest).To(BeEmpty())

@@ -59,6 +59,8 @@ func main() {
 	ramTruck.KeepPlates(state)
 	ramTruck.KeepTripTags(state)
 	ramTruck.KeepService(state, uconnect.SystemClock{})
+	ramTruck.SyncTrips(truck.RealWaiter{}, uconnect.SystemClock{}, logger)
+	go ramTruck.RunTripSync(context.Background())
 	warmups := scheduleWarmups(settings, ramTruck, state, logger)
 
 	passkeys, err := auth.New(passkeyStore{state}, settings.PublicURL, logger)

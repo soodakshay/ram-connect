@@ -211,7 +211,7 @@ var _ = Describe("Postgres", func() {
 			Expect(err).NotTo(HaveOccurred())
 			Expect(found).To(BeFalse())
 
-			newest, err := otherKey.NewestSavedTrips(ctx, vin, 10)
+			newest, err := otherKey.SavedTripsBelow(ctx, vin, 0, 10)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(newest).To(BeEmpty())
 		})
@@ -225,7 +225,7 @@ var _ = Describe("Postgres", func() {
 				Expect(err).NotTo(HaveOccurred())
 				Expect(found).To(BeFalse())
 
-				newest, err := postgres.NewestSavedTrips(ctx, vin, 10)
+				newest, err := postgres.SavedTripsBelow(ctx, vin, 0, 10)
 				Expect(err).NotTo(HaveOccurred())
 				Expect(tripIDs(newest)).To(Equal([]string{"199"}))
 			},
@@ -245,7 +245,7 @@ var _ = Describe("Postgres", func() {
 		)
 
 		It("fails to list them when the database gives up part way", func() {
-			_, err := postgres.NewestSavedTrips(ctx, vin, -1)
+			_, err := postgres.SavedTripsBelow(ctx, vin, 0, -1)
 
 			Expect(err).To(MatchError(ContainSubstring("reading the saved trips")))
 			Expect(err).To(MatchError(ErrUnavailable))
@@ -272,7 +272,9 @@ var _ = Describe("Postgres", func() {
 		It("says what it was doing", func() {
 			hash := []byte("fake-hash")
 			_, _, savedErr := postgres.SavedTrip(ctx, "FAKEVIN0000000001", 1)
-			_, newestErr := postgres.NewestSavedTrips(ctx, "FAKEVIN0000000001", 1)
+			_, newestErr := postgres.SavedTripsBelow(ctx, "FAKEVIN0000000001", 0, 1)
+			_, numbersErr := postgres.SavedTripNumbers(ctx, "FAKEVIN0000000001")
+			Expect(numbersErr).To(MatchError(ContainSubstring("reading the saved trip numbers")))
 			_, hasErr := postgres.HasDevice(ctx, hash, time.Now())
 			_, loadErr := postgres.LoadSession(ctx)
 
