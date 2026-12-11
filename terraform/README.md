@@ -17,6 +17,11 @@ and its scripts work in your home directory.
   (tailnet only; no public address).
 - A fresh app database. Nothing is copied from the development machine, so sign in again.
 - `restart: always` on both the app and Postgres.
+- A host crontab `@reboot` entry (`scripts/autostart.sh`) that starts the VM
+  when the home server boots. Cron can run before VirtualBox's `vboxdrv`
+  module loads, so it retries every 10 s for up to 10 minutes; see
+  `.cache/autostart.log`. Inside the VM, Docker and Tailscale start on boot,
+  and Serve keeps its config, so the HTTPS URL comes back by itself.
 
 ## Before the first run
 
@@ -92,6 +97,26 @@ sudo -n docker compose -f deploy/compose.yaml -f terraform/compose.always.yaml \
 The compose file forwards `RAM_CONNECT_PUBLIC_URL` to the app service. An empty
 value turns passkeys off. Open the app at that same HTTPS address in the
 browser; a passkey is bound to it.
+
+## Fuel receipts (LM Studio)
+
+Scanning a fuel receipt needs a vision model behind an OpenAI-compatible
+API. The home server runs `google/gemma-4-12b` in LM Studio. The VM is on
+VirtualBox NAT, where `10.0.2.2` is the home server itself, so the app
+reaches LM Studio there even while LM Studio listens only on localhost.
+Add to `~/.config/ram-connect/compose.env` on the VM:
+
+```sh
+RAM_CONNECT_RECEIPT_READER_URL=http://10.0.2.2:1234/v1
+# Only when it isn't google/gemma-4-12b:
+RAM_CONNECT_RECEIPT_READER_MODEL=google/gemma-4-12b
+```
+
+Then restart the app as for passkeys. In LM Studio, start the local server
+(Developer → Status: Running) with the model loaded, or with JIT loading on
+so the first photo loads it. Photos sent while LM Studio is off wait in the
+database and are tried again for about an hour and a half. Empty turns
+scanning off, and the app hides its buttons.
 
 ## After changing the app
 

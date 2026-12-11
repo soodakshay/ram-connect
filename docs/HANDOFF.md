@@ -1141,6 +1141,28 @@ the pins and the image together if the development machine moves to a newer Go.
   reads `~/.config/ram-connect/compose.env`; the old script is
   `~/auto-deploy.sh.bak`.
 
+- Dec 11, 2026: fuel receipts are read from a photo. "Scan a receipt" on
+  the Fuel screen, or "Scan the receipt" on the home card's "What did it
+  cost?", takes or picks a photo of a receipt or a pump's screen. The
+  phone shrinks it to 1600 px as a JPEG (which leaves its EXIF and
+  location behind) and posts it; the server queues it in `receipt_scans`
+  (migration 013, the photo sealed as "ram-connect receipt photo v1"),
+  and a background reader (`internal/receipt`) sends it to
+  `google/gemma-4-12b` in LM Studio on the NUC through its OpenAI API,
+  with a strict JSON schema: total, volume and unit, price per unit and
+  whether it's in cents, date and time. Never the station. The numbers
+  are kept, the photo dropped. The app checks back every 3 s while one
+  is waiting, then offers the numbers: the home card's amount is filled
+  in for the fill-up it was scanned for, and "Use it" fills in that
+  fill-up's price or the Add a fill-up form. Nothing is saved until the
+  owner taps Save; then the scan is deleted. Gallons, cents and a pump's
+  145.9 are turned into litres and whole money; a scan is matched with
+  an unpriced spotted fill-up from 2 hours before to 36 hours after the
+  receipt's time; a warning shows when litres × price misses the total.
+  First on the phone (Tesseract) was tried and dropped for this, the
+  owner's call. Off unless `RAM_CONNECT_RECEIPT_READER_URL` is set; see
+  `terraform/README.md` for the VM (`http://10.0.2.2:1234/v1`).
+
 ## Next steps
 
 Feature queue (the owner, Dec 8): one at a time, each its own agent, starting
@@ -1160,7 +1182,18 @@ after the settings/themes and PIN work lands, in this order:
    service).
 7. ~~Face ID with passkeys~~ Done Dec 9 (see Done). Next: Siri/Shortcuts
    (the tailnet HTTPS is in place).
-Migrations are numbered by the parent as each one starts (next free: 013).
+Migrations are numbered by the parent as each one starts (next free: 014).
+
+00. **Try receipt scanning for real.** On the VM, add
+   `RAM_CONNECT_RECEIPT_READER_URL=http://10.0.2.2:1234/v1` to
+   `~/.config/ram-connect/compose.env` and restart the app; in LM Studio
+   on the NUC, start the server with `google/gemma-4-12b` loaded. Then
+   scan two or three real receipts and a pump's screen. The specs use a
+   fake LM Studio, so it's still to learn whether this model honours the
+   JSON schema (a fenced answer is forgiven; anything else fails as
+   `unreadable`), reads gallons and cents right, and how long a photo
+   takes. The server logs `Read a receipt scan=N` or `Couldn't read a
+   receipt ... failure=...`, never the numbers.
 
 0. **Find Ram's real command words.** Rerun `make up`, send a Locate,
    then run `source .venv/bin/activate && python

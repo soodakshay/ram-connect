@@ -1,0 +1,38 @@
+/* Receipt scans: the card on the Fuel screen with its list, and the home
+   card's scan button and note. Still, like app.css; anything that moves
+   belongs in motion.css. */
+
+.receipts { gap: 12px; }
+.receipts-head { display: flex; align-items: flex-start; gap: 12px; }
+.receipts-head-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.receipt-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.receipt-button .icon { width: 20px; height: 20px; flex-shrink: 0; }
+.receipts .receipt-button { width: 100%; }
+.fuel-ask .receipt-button { justify-self: start; min-height: 44px; padding: 0 16px; font-size: 15px; }
+.fuel-ask-receipt { margin: 0; font-size: 13px; font-weight: 700; color: var(--amber-ink); }
+
+.receipt-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.receipt-list:empty { display: none; }
+.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--card-border);
+}
+.receipt-title { margin: 0; font-size: 15px; font-weight: 800; color: var(--ink); }
+.receipt-waiting .receipt-title, .receipt-reading .receipt-title { color: var(--muted); }
+.receipt-failed .receipt-title { color: var(--coral-dark); }
+.receipt-detail { margin: 0; font-size: 13px; line-height: 1.4; }
+.receipt-warning {
+  margin: 4px 0 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  color: var(--amber-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.receipt-actions { display: flex; gap: 8px; margin-top: 6px; }
+.receipt-action { min-height: 40px; padding: 0 16px; font-size: 14px; }

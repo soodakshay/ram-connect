@@ -55,12 +55,12 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 
 - `internal/store` keeps devices, the Ram session and trips, the command
   log, battery and fuel readings, fill-ups, the warm-up plan, trip tags,
-  service reminders and passkeys: `Postgres` when `RAM_CONNECT_DATABASE_URL`
+  service reminders, passkeys and receipt scans: `Postgres` when `RAM_CONNECT_DATABASE_URL`
   is set, else `Memory`. Consumers define small interfaces
   (`server.DeviceStore`, `uconnect.SessionStore`, `truck.TripStore`,
   `truck.BatteryStore`, `truck.FuelStore`, `truck.CommandLog`,
   `truck.TripTagStore`, `truck.ServiceStore`, `warmup.Store`,
-  `auth.PasskeyStore`). Schema changes are new numbered
+  `auth.PasskeyStore`, `receipt.Store`). Schema changes are new numbered
   files in `internal/store/migrations/`, never edits to old ones. Store
   specs run against a real Postgres started by the suite.
 - The Ram session is only ever stored sealed (AES-256-GCM, key from
@@ -74,8 +74,9 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   credential, fails loudly instead.
 - Settings come from the environment through `internal/config` (listen
   address, database URL and sealing key, map tile server and User-Agent,
-  the public HTTPS origin that enables passkeys, and whether the scheduled
-  warm-up may send). `Config` prints redacted.
+  the public HTTPS origin that enables passkeys, whether the scheduled
+  warm-up may send, and the receipt reader's address and model). `Config`
+  prints redacted.
   New settings go there, with a spec.
 - For local runs, `make db` starts a Postgres on `127.0.0.1:5433`
   (`cmd/devdb`, the same embedded binaries the store specs use) with its
@@ -96,6 +97,8 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   context to `go.mod`, `go.sum`, `cmd/`, `internal/` and `web/`.
 - The app also runs on a home server in a fresh Ubuntu 24.04 VM made by
   `terraform/` in VirtualBox, without host sudo (`terraform/README.md`).
+  The `autostart` resource adds a host crontab `@reboot` entry that retries
+  `startvm` until the VM runs (cron can beat the `vboxdrv` module at boot).
   It installs Docker, Compose and Tailscale, copies the working tree and
   runs the same compose file with `restart: always`; the database starts
   empty. Tailscale stays signed out until an auth key is in
@@ -256,6 +259,61 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   what came back and logs the rest once.
 - Trailer tires are any `tyrePressure` entry whose type isn't one of the
   truck's FL/FR/RL/RR codes; they show under Ram's own position code.
+
+## Fuel receipts
+
+- A photo of a receipt or a pump's screen becomes a fill-up's numbers
+  (`internal/receipt`, `server/receipt_api.go`, `web/receipts.*`). The
+  reader is a vision model behind an OpenAI-compatible chat API: LM
+  Studio on the NUC, `google/gemma-4-12b` unless
+  `RAM_CONNECT_RECEIPT_READER_MODEL` says otherwise. From the VM (and its
+  containers) the NUC is `http://10.0.2.2:1234/v1`, VirtualBox NAT's
+  address for the host. `RAM_CONNECT_RECEIPT_READER_URL` empty turns
+  scanning off: the list answers `available: false`, the app hides the
+  buttons, and posting a photo is `503 receipts_unavailable`. The URL may
+  be plain http (the reader is on the home server), but never holds a
+  password, query or fragment.
+- Photos never leave the home network, and are only ever stored sealed
+  ("ram-connect receipt photo v1"), until read: reading drops the photo
+  and keeps only the numbers and the printed date and time, unsealed (no
+  place, no station). The phone sends a JPEG it drew again on a canvas
+  (no EXIF, so no GPS); the server takes only `image/jpeg` (`415
+  photo_required`, which also keeps other sites out), at most 8 MB (`413
+  photo_too_big`) and 6000 px a side (`400 bad_photo`). Never log a
+  photo, the model's words or the numbers read.
+- Reading takes seconds, so it's a queue in `receipt_scans`: `POST
+  /api/truck/fuel/receipts?fillUp=` answers `202` with the waiting scan,
+  `GET ...?zone=` lists them newest first, `DELETE .../{id}` (`404
+  no_receipt`) drops one. One reader goroutine claims the
+  longest-waiting due scan (`FOR UPDATE SKIP LOCKED`), reads it with a
+  4-minute limit, and is woken by a new photo or every 30 s. A reader
+  that can't be reached or answers an error is tried again after 1, 2,
+  4 … minutes up to 30, and given up on after 8 tries
+  (`reader_unreachable`); an answer that isn't the JSON asked for is
+  final (`unreadable`), as is one with no total, litres or price
+  (`not_a_receipt`) and a photo that won't open (`photo_lost`). A scan
+  left half-read by a restart is put back in the queue. Scans go after
+  14 days.
+- The model is asked only for what's printed (`temperature` 0, a strict
+  `json_schema` with zero or "" for anything missing): total, volume and
+  its unit, price per unit and whether it's in cents, date, time. The
+  server does the sums: gallons to litres, cents to whole money, and a
+  number no fill-up could have (`truck/fuel.go`'s limits) is dropped. A
+  date with no time is noon. When listing, a price over 20 a litre is
+  read as cents (except in rupees), a printed time more than a year back
+  or a day ahead is left out, `addsUp` says litres × price is within half
+  a percent (or 2 cents) of the total, and the scan is matched with the
+  fill-up it was taken for while that still counts, else the nearest
+  unpriced spotted fill-up from 2 hours before to 36 hours after the
+  receipt's time (the photo's when it has none).
+- The phone checks back every 3 s while a scan is waiting and the page
+  is visible, for 5 minutes at a time. `receipts.js` and `fuel.js` talk
+  through events: `ram:fuel` (fuel.js's report after each render),
+  `ram:receipt-use` (`{scan, onHome}`: fill in the home card's amount, or
+  open the fill-up's row editor or the Add form, with the numbers) and
+  `ram:receipt-used` (`{id}`, after that form saved, so the scan is
+  deleted). Nothing is saved from a receipt without the owner's Save.
+  `api()` in `app.js` sends a `Blob` body as it is, with its own type.
 
 ## Warm-up
 
@@ -486,7 +544,7 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   same way while open (`runningUnlessRunOut`). Doors and engine share one
   read of the command log per overview.
 - Each feature has its own `web/<feature>.js` and `.css` (activity,
-  battery, stats, extras, warmup), loaded after `app.js`/`app.css` and
+  battery, stats, extras, warmup, receipts), loaded after `app.js`/`app.css` and
   before `motion.*`; `web.go` embeds by pattern, so new files need no edit
   there. All scripts share one global scope, so a feature script wraps
   itself in a function or prefixes its top-level names (stats.js's first

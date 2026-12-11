@@ -120,6 +120,39 @@ var _ = Describe("Load", func() {
 		Entry("an IPv6 host", "https://[2001:db8::1]:8443"),
 	)
 
+	It("keeps receipt scanning off without a reader, and names the usual model", func() {
+		loaded, err := config.Load(environment(nil))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.ReceiptReaderURL).To(BeEmpty())
+		Expect(loaded.ReceiptReaderModel).To(Equal("google/gemma-4-12b"))
+	})
+
+	It("takes a receipt reader's address without its trailing slash, and another model", func() {
+		loaded, err := config.Load(environment(map[string]string{
+			"RAM_CONNECT_RECEIPT_READER_URL":   "http://10.0.2.2:1234/v1/",
+			"RAM_CONNECT_RECEIPT_READER_MODEL": "fake/vision-model",
+		}))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.ReceiptReaderURL).To(Equal("http://10.0.2.2:1234/v1"))
+		Expect(loaded.ReceiptReaderModel).To(Equal("fake/vision-model"))
+	})
+
+	DescribeTable("refuses a receipt reader's address that isn't a plain http or https URL",
+		func(value string) {
+			_, err := config.Load(environment(map[string]string{"RAM_CONNECT_RECEIPT_READER_URL": value}))
+
+			Expect(err).To(MatchError(config.ErrBadReceiptReaderURL))
+		},
+		Entry("another scheme", "ftp://10.0.2.2:1234/v1"),
+		Entry("no host", "http:///v1"),
+		Entry("not a URL", "http://10.0.2.2:1234/%zz"),
+		Entry("a password in it", "http://fake-user:fake-password@10.0.2.2:1234/v1"),
+		Entry("a query", "http://10.0.2.2:1234/v1?key=fake"),
+		Entry("a fragment", "http://10.0.2.2:1234/v1#models"),
+	)
+
 	DescribeTable("lets the warm-up start the truck only for an exact on or true",
 		func(value string, sends bool) {
 			loaded, err := config.Load(environment(map[string]string{"RAM_CONNECT_WARMUP_SENDS": value}))
@@ -180,6 +213,13 @@ var _ = Describe("Config", func() {
 
 	It("says whether the warm-up may start the truck", func() {
 		Expect(fmt.Sprint(config.Config{WarmupSends: true})).To(ContainSubstring("WarmupSends: true"))
+	})
+
+	It("says whether receipt scanning is on without printing the reader's host", func() {
+		printed := fmt.Sprint(config.Config{ReceiptReaderURL: "http://nuc.example.lan:1234/v1"})
+
+		Expect(printed).To(ContainSubstring("receiptReader: true"))
+		Expect(printed).NotTo(ContainSubstring("nuc.example.lan"))
 	})
 
 	It("says whether passkeys are on without printing their host", func() {

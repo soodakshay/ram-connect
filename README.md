@@ -124,6 +124,8 @@ Settings come from the environment:
 | `RAM_CONNECT_MAP_USER_AGENT` | app default | User-Agent sent to the tile server. |
 | `RAM_CONNECT_PUBLIC_URL` | empty | HTTPS origin for passkeys, e.g. `https://ram-connect.example.ts.net`. Empty turns passkeys off. |
 | `RAM_CONNECT_WARMUP_SENDS` | off | `on`/`true` lets the scheduled warm-up send, not just practise. |
+| `RAM_CONNECT_RECEIPT_READER_URL` | empty | OpenAI-compatible API of the vision model that reads fuel receipts, e.g. LM Studio at `http://10.0.2.2:1234/v1` from the VM. Empty turns receipt scanning off. |
+| `RAM_CONNECT_RECEIPT_READER_MODEL` | `google/gemma-4-12b` | The model that reads them. |
 | `RAM_CONNECT_PORT` | `8080` | Host port used by the Docker Compose setup. |
 
 `RAM_CONNECT_PUBLIC_URL` must be an HTTPS origin with a hostname; an IP
