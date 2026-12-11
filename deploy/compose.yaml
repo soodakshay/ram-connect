@@ -39,7 +39,7 @@ services:
       RAM_CONNECT_PUBLIC_URL: ${RAM_CONNECT_PUBLIC_URL:-}
       # The vision model that reads fuel receipts (LM Studio's OpenAI API).
       # In the VM, http://10.0.2.2:1234/v1 is LM Studio on the home server.
-      # Empty turns receipt scanning off; the model defaults to gemma-4-12b.
+      # Empty turns receipt scanning off; the model defaults to gemma-4-e2b.
       RAM_CONNECT_RECEIPT_READER_URL: ${RAM_CONNECT_RECEIPT_READER_URL:-}
       RAM_CONNECT_RECEIPT_READER_MODEL: ${RAM_CONNECT_RECEIPT_READER_MODEL:-}
     ports:

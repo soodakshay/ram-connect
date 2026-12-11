@@ -17,8 +17,9 @@ const (
 	defaultMapTileURL   = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 	defaultMapUserAgent = "ram-connect/1.0 (self-hosted truck dashboard)"
 
-	// The vision model the owner runs in LM Studio on the home server.
-	defaultReceiptReaderModel = "google/gemma-4-12b"
+	// The vision model the owner runs in LM Studio on the home server. The
+	// small one: it reads a receipt in seconds on the NUC's CPU.
+	defaultReceiptReaderModel = "google/gemma-4-e2b"
 
 	sealingKeyLength = 32
 )

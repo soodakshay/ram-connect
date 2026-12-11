@@ -82,7 +82,7 @@ var _ = Describe("The vision model", func() {
 		}))
 		DeferCleanup(server.Close)
 		var err error
-		model, err = receipt.NewVisionModel(server.Client(), server.URL+"/v1/", "google/gemma-4-12b")
+		model, err = receipt.NewVisionModel(server.Client(), server.URL+"/v1/", "google/gemma-4-e2b")
 		Expect(err).NotTo(HaveOccurred())
 		ctx = context.Background()
 		photo = fakePhoto(16, 24)
@@ -94,7 +94,7 @@ var _ = Describe("The vision model", func() {
 
 		Expect(paths).To(Equal([]string{"/v1/chat/completions"}))
 		Expect(contentType).To(Equal("application/json"))
-		Expect(sent.Model).To(Equal("google/gemma-4-12b"))
+		Expect(sent.Model).To(Equal("google/gemma-4-e2b"))
 		Expect(sent.Temperature).To(BeZero())
 		Expect(sent.MaxTokens).To(BeNumerically(">", 0))
 		Expect(sent.Messages).To(HaveLen(2))
@@ -191,7 +191,7 @@ var _ = Describe("The vision model", func() {
 		DeferCleanup(other.Close)
 		redirecting := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusTemporaryRedirect))
 		DeferCleanup(redirecting.Close)
-		redirectingModel, err := receipt.NewVisionModel(redirecting.Client(), redirecting.URL, "google/gemma-4-12b")
+		redirectingModel, err := receipt.NewVisionModel(redirecting.Client(), redirecting.URL, "google/gemma-4-e2b")
 		Expect(err).NotTo(HaveOccurred())
 
 		_, err = redirectingModel.Read(ctx, photo)
@@ -212,7 +212,7 @@ var _ = Describe("The vision model", func() {
 
 	DescribeTable("turns down an address that isn't an http or https URL with a host",
 		func(address string) {
-			_, err := receipt.NewVisionModel(http.DefaultClient, address, "google/gemma-4-12b")
+			_, err := receipt.NewVisionModel(http.DefaultClient, address, "google/gemma-4-e2b")
 
 			Expect(err).To(MatchError(receipt.ErrBadReaderURL))
 		},

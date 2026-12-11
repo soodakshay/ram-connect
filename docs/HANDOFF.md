@@ -1148,7 +1148,7 @@ the pins and the image together if the development machine moves to a newer Go.
   location behind) and posts it; the server queues it in `receipt_scans`
   (migration 013, the photo sealed as "ram-connect receipt photo v1"),
   and a background reader (`internal/receipt`) sends it to
-  `google/gemma-4-12b` in LM Studio on the NUC through its OpenAI API,
+  `google/gemma-4-e2b` in LM Studio on the NUC through its OpenAI API,
   with a strict JSON schema: total, volume and unit, price per unit and
   whether it's in cents, date and time. Never the station. The numbers
   are kept, the photo dropped. The app checks back every 3 s while one
@@ -1184,16 +1184,18 @@ after the settings/themes and PIN work lands, in this order:
    (the tailnet HTTPS is in place).
 Migrations are numbered by the parent as each one starts (next free: 014).
 
-00. **Try receipt scanning for real.** On the VM, add
-   `RAM_CONNECT_RECEIPT_READER_URL=http://10.0.2.2:1234/v1` to
-   `~/.config/ram-connect/compose.env` and restart the app; in LM Studio
-   on the NUC, start the server with `google/gemma-4-12b` loaded. Then
-   scan two or three real receipts and a pump's screen. The specs use a
-   fake LM Studio, so it's still to learn whether this model honours the
-   JSON schema (a fenced answer is forgiven; anything else fails as
-   `unreadable`), reads gallons and cents right, and how long a photo
-   takes. The server logs `Read a receipt scan=N` or `Couldn't read a
-   receipt ... failure=...`, never the numbers.
+00. **Try receipt scanning with real receipts.** First tries (Dec 11):
+   `google/gemma-4-12b` on LM Studio's Vulkan runtime (the NUC's Intel
+   graphics) gave no answer in five minutes and then froze the NUC, which
+   needed a power cycle. On the CPU runtime, `google/gemma-4-e2b` (now the
+   default) read two drawn test receipts exactly right, schema and all:
+   a printed one with date and time in 18 s, a pump's screen in cents in
+   10 s. Still to do: two or three real photos from the phone. LM Studio
+   doesn't start at boot; `terraform/README.md` says how to start it on
+   the CPU. Worth making it start by itself (a user systemd unit) once
+   the feature has proved itself. The server logs `Read a receipt
+   scan=N` or `Couldn't read a receipt ... failure=...`, never the
+   numbers.
 
 0. **Find Ram's real command words.** Rerun `make up`, send a Locate,
    then run `source .venv/bin/activate && python
