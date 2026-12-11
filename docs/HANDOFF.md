@@ -1141,6 +1141,13 @@ the pins and the image together if the development machine moves to a newer Go.
   reads `~/.config/ram-connect/compose.env`; the old script is
   `~/auto-deploy.sh.bak`.
 
+- Dec 11, 2026: Lock and Stop engine never ask for the PIN or a passkey,
+  whatever Settings says (the owner's call): they only make the truck
+  safer. They go out with the saved PIN like any command without a
+  prompt; with no saved PIN the app still asks to set one first. Stop
+  keeps its one-second hold. The passkey switch is now "Ask before
+  commands".
+
 ## Next steps
 
 Feature queue (the owner, Dec 8): one at a time, each its own agent, starting

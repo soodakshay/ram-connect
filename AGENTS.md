@@ -296,8 +296,10 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   `429 pin_attempts` without asking Ram. Open the PIN screen with
   `askForPIN(mode)` in `app.js`, which fires `ram:pin-needed`; command
   mode resolves with the typed PIN or `null`.
-- Settings → Security can ask for the PIN before every command ("Ask for
-  the PIN"). The switch is device-only (`askPin` in localStorage); the
+- Settings → Security can ask for the PIN before commands ("Ask for
+  the PIN"). Lock and Stop engine never ask, for the PIN or a passkey
+  (`actionsWithoutApproval` in `app.js`, the owner's call, Dec 11): they
+  only make the truck safer, so they go out with the saved PIN. The switch is device-only (`askPin` in localStorage); the
   typed PIN rides in the command request body, is used for that one
   command and never saved. A wrong typed PIN counts toward the 15-minute
   guard but leaves the saved PIN alone; a right one clears the count, and
@@ -328,8 +330,8 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 
 - Touch ID / Face ID approval is built (`internal/auth`,
   `server/passkey_api.go`, `web/passkey.js`). A device enrols a passkey in
-  Settings → Security → Touch ID / Face ID; "Ask before every command"
-  then asks for it instead of the typed PIN. The server checks the
+  Settings → Security → Touch ID / Face ID; "Ask before commands"
+  then asks for it (except for Lock and Stop engine) instead of the typed PIN. The server checks the
   assertion and sends the action with the sealed saved PIN. The PIN is
   never typed or sent for an approval; if it's missing or refused, the app
   opens the PIN screen and asks for a fresh approval.

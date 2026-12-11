@@ -87,8 +87,12 @@
   }
 
   function togglePINSwitch() {
-    if (asksForPIN()) localStorage.removeItem('askPin');
-    else localStorage.setItem('askPin', 'yes');
+    if (asksForPIN()) {
+      localStorage.removeItem('askPin');
+    } else {
+      localStorage.setItem('askPin', 'yes');
+      showToast('Lock and Stop engine still go straight out.', { tone: 'info', title: 'The PIN is asked before commands' });
+    }
     showPINSwitch();
   }
 
