@@ -401,8 +401,10 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   minutes of the last). A round reads the last trip, walks down to the
   saved ones (not across a jump of more than 200 numbers, like
   4490001229 after 234), retries trips Ram refused before, then carries on
-  back through older trips until 25 numbers in a row have no trip. A trip
-  refused in four rounds is given up on until a restart. The PWA and
+  back from the top of the saved trips (filling the holes between them)
+  until 25 numbers in a row have no trip. A trip is asked at most once a
+  round, and none once the sync is told to stop. A trip refused in four
+  rounds is given up on until a restart. The PWA and
   `GET /api/truck/trips/saved?before=` read only saved trips, sorted by
   start time on the phone; the trip map reads Ram only for a trip the
   sync hasn't saved yet.

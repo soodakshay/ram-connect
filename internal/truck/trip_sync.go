@@ -222,6 +222,9 @@ type tripRound struct {
 	access uconnect.Access
 	vin    string
 	saved  map[int]bool
+	// asked holds the numbers this round already asked Ram for, so a trip
+	// refused on the way down isn't asked again a moment later.
+	asked map[int]bool
 
 	calls, found, absent, refused int
 	refusalsInARow                int
@@ -257,7 +260,7 @@ func (t *Truck) startTripRound(ctx context.Context) (*tripRound, error) {
 	for _, number := range numbers {
 		saved[number] = true
 	}
-	return &tripRound{truck: t, sync: t.tripSync, access: access, vin: vehicle.VIN, saved: saved, pause: tripCallPause}, nil
+	return &tripRound{truck: t, sync: t.tripSync, access: access, vin: vehicle.VIN, saved: saved, asked: map[int]bool{}, pause: tripCallPause}, nil
 }
 
 // newTrips reads the newest trip and walks down to the saved ones, unless
@@ -308,6 +311,9 @@ func (r *tripRound) retryRefused(ctx context.Context) {
 			r.sync.settled(number)
 			continue
 		}
+		if r.asked[number] {
+			continue
+		}
 		if !r.canAsk() || r.ask(ctx, number) == tripStopped {
 			return
 		}
@@ -315,14 +321,15 @@ func (r *tripRound) retryRefused(ctx context.Context) {
 }
 
 // olderTrips carries on walking back from where the last round stopped,
-// or from below the oldest saved trip, until Ram's history runs out.
+// or from the top of the saved trips, until Ram's history runs out. Starting
+// at the top fills the holes between saved trips on the way down.
 func (r *tripRound) olderTrips(ctx context.Context) {
 	from, reachedOldest := r.sync.olderStart()
 	if reachedOldest {
 		return
 	}
 	if from == 0 {
-		from = r.lowestSaved() - 1
+		from = r.topOfSavedRun() - 1
 	}
 	if from < 1 {
 		r.sync.noteOlderWalk(0, len(r.saved) > 0)
@@ -343,7 +350,7 @@ func (r *tripRound) walk(ctx context.Context, from, to int) (int, bool) {
 		case r.saved[number]:
 			misses = 0
 			continue
-		case r.sync.refusedBefore(number):
+		case r.sync.refusedBefore(number), r.asked[number]:
 			misses++
 		case !r.canAsk():
 			return number, false
@@ -379,11 +386,16 @@ func (r *tripRound) canAsk() bool {
 func (r *tripRound) ask(ctx context.Context, number int) tripAnswer {
 	select {
 	case <-ctx.Done():
-		r.stopped = true
-		return tripStopped
 	case <-r.sync.waiter.After(r.pause):
 	}
+	// Checked after the pause either way: a pause can end just as the
+	// sync is told to stop, and then Ram isn't asked.
+	if ctx.Err() != nil {
+		r.stopped = true
+		return tripStopped
+	}
 	r.calls++
+	r.asked[number] = true
 	trip, err := r.truck.ramAPI.Trip(ctx, r.access, r.vin, number)
 	if errors.Is(err, uconnect.ErrNoTrip) {
 		r.sync.settled(number)
@@ -452,12 +464,20 @@ func (r *tripRound) highestSavedBelow(number int) int {
 	return highest
 }
 
-func (r *tripRound) lowestSaved() int {
-	lowest := 0
+// topOfSavedRun is the highest saved number that isn't an odd jump: one
+// more than tripNewGapMost above the next saved number down, like
+// 4490001229 above 234.
+func (r *tripRound) topOfSavedRun() int {
+	numbers := make([]int, 0, len(r.saved))
 	for number := range r.saved {
-		if lowest == 0 || number < lowest {
-			lowest = number
+		numbers = append(numbers, number)
+	}
+	slices.Sort(numbers)
+	slices.Reverse(numbers)
+	for index, number := range numbers {
+		if index == len(numbers)-1 || number-numbers[index+1] <= tripNewGapMost {
+			return number
 		}
 	}
-	return lowest
+	return 0
 }

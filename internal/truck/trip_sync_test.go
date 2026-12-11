@@ -220,6 +220,27 @@ var _ = Describe("The trip sync", func() {
 			Expect(logs.String()).To(ContainSubstring("newest=4490001229 highest_saved=234"))
 		})
 
+		It("fills the holes between saved trips below an odd high number", func() {
+			save(4490001229, 234, 232, 229)
+			lastTripIs(4490001229)
+			ramHas(200, 233)
+
+			runRounds(1)
+
+			Expect(ramAPI.askedTrips[:4]).To(Equal([]int{233, 231, 230, 228}))
+			Expect(savedNumbers()).To(ContainElements(233, 231, 230, 228))
+		})
+
+		It("starts the older walk at the top even when older saved trips have a gap", func() {
+			save(301, 300, 5)
+			ramAPI.lastTripError = errRamThrottled
+			ramHas(290, 299)
+
+			runRounds(1)
+
+			Expect(ramAPI.askedTrips[0]).To(Equal(299))
+		})
+
 		It("still walks back through older trips when the last trip can't be read", func() {
 			save(200)
 			ramAPI.lastTripError = errRamThrottled
@@ -270,6 +291,18 @@ var _ = Describe("The trip sync", func() {
 
 			Expect(countOf(ramAPI.askedTrips, 204)).To(Equal(4))
 			Expect(progress().Waiting).To(BeZero())
+		})
+
+		It("doesn't ask again in the same round for a trip it just found refused", func() {
+			save(200)
+			lastTripIs(205)
+			ramHas(201, 203)
+			ramAPI.tripErrors[204] = errRamThrottled
+
+			runRounds(1)
+
+			Expect(countOf(ramAPI.askedTrips, 204)).To(Equal(1))
+			Expect(progress().Waiting).To(Equal(1))
 		})
 
 		It("ends the round after three refusals in a row", func() {
@@ -391,7 +424,7 @@ var _ = Describe("The trip sync", func() {
 
 			ramTruck.RunTripSync(roundCtx)
 
-			Expect(len(ramAPI.askedTrips)).To(BeNumerically("<=", 1))
+			Expect(ramAPI.askedTrips).To(BeEmpty())
 		})
 	})
 
