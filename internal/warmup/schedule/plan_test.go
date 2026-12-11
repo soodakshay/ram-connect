@@ -6,7 +6,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/warmup/schedule"
 )
 
 // weekdayMornings is a plan for 7:30 on weekdays in the app's zone, below −5 °C.

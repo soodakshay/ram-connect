@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- ram-remote's own icon: a ram in side view, head down and charging.
+  <!-- ram-connect's own icon: a ram in side view, head down and charging.
        Drawn for this app; it isn't Ram's badge. -->
   <defs>
     <radialGradient id="glow" cx="0.6" cy="0.55" r="0.65">

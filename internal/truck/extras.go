@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 // ExtrasAPI reads what Ram knows about the truck besides its status.

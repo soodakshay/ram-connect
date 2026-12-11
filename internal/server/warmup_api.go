@@ -5,7 +5,7 @@ import (
 	"errors"
 	"net/http"
 
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/warmup/schedule"
 )
 
 // A plan is a handful of short fields.

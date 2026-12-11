@@ -1,4 +1,4 @@
-# Working on ram-remote
+# Working on ram-connect
 
 Read `docs/HANDOFF.md` first. It has the decisions made so far, the agreed
 design (`docs/design/cute-mockup.html`) and the next steps.
@@ -55,7 +55,7 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 
 - `internal/store` keeps devices, the Ram session and trips, the command
   log, battery and fuel readings, fill-ups, the warm-up plan, trip tags,
-  service reminders and passkeys: `Postgres` when `RAM_REMOTE_DATABASE_URL`
+  service reminders and passkeys: `Postgres` when `RAM_CONNECT_DATABASE_URL`
   is set, else `Memory`. Consumers define small interfaces
   (`server.DeviceStore`, `uconnect.SessionStore`, `truck.TripStore`,
   `truck.BatteryStore`, `truck.FuelStore`, `truck.CommandLog`,
@@ -64,11 +64,11 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   files in `internal/store/migrations/`, never edits to old ones. Store
   specs run against a real Postgres started by the suite.
 - The Ram session is only ever stored sealed (AES-256-GCM, key from
-  `RAM_REMOTE_SEALING_KEY`, never in the database or repo).
+  `RAM_CONNECT_SEALING_KEY`, never in the database or repo).
 - Trips are sealed too, with the same key: since Dec 8 they hold places
   (start and end addresses and coordinates) and the route, which together
   are a location history. Each kind of sealed value has its own purpose
-  ("ram-remote session v1", "ram-remote trip v1", "ram-remote trip tag
+  ("ram-connect session v1", "ram-connect trip v1", "ram-connect trip tag
   v1" for mileage notes) bound in, so one can't be opened as the other. A trip that won't open (another key, a changed
   value) counts as not saved and is read from Ram again; the session, a
   credential, fails loudly instead.
@@ -79,14 +79,14 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   New settings go there, with a spec.
 - For local runs, `make db` starts a Postgres on `127.0.0.1:5433`
   (`cmd/devdb`, the same embedded binaries the store specs use) with its
-  data in `~/.config/ram-remote/postgres-data`. Its first run writes
-  `~/.config/ram-remote/dev.env` (mode `0600`: database URL and a fresh
+  data in `~/.config/ram-connect/postgres-data`. Its first run writes
+  `~/.config/ram-connect/dev.env` (mode `0600`: database URL and a fresh
   sealing key), which `make run` loads. Losing that file means signing in
   again, nothing worse.
-- `make up` runs ram-remote and Postgres 17 in Docker (`deploy/Dockerfile`,
+- `make up` runs ram-connect and Postgres 17 in Docker (`deploy/Dockerfile`,
   `deploy/compose.yaml`). The image is a static binary on distroless,
   running as a user that isn't root. Its secrets (database password,
-  sealing key) live in `~/.config/ram-remote/compose.env` (mode `0600`,
+  sealing key) live in `~/.config/ram-connect/compose.env` (mode `0600`,
   written by `make up`), never in the compose file or the repo, and the
   password is hex so it can sit in the database URL. Postgres isn't
   published outside the compose network. `make reload` rebuilds and swaps
@@ -99,13 +99,41 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   It installs Docker, Compose and Tailscale, copies the working tree and
   runs the same compose file with `restart: always`; the database starts
   empty. Tailscale stays signed out until an auth key is in
-  `~/.config/ram-remote/tailscale-auth-key` (mode `0600`) on a home server;
+  `~/.config/ram-connect/tailscale-auth-key` (mode `0600`) on a home server;
   `scripts/tailscale-up.sh` uses it without logging it, then turns on
   Tailscale Serve. The VM is on a home server at `127.0.0.1:8081`, and on the
   tailnet over HTTPS at `https://ram-connect.example.ts.net/` (tailnet
   only, no Funnel); the VM itself still speaks plain HTTP on 8080.
   `terraform apply -var app_revision=...` redeploys;
   `terraform destroy` deletes the VM and its data.
+
+## The rename from ram-remote
+
+- The project was called ram-remote until Dec 11. Everything now says
+  ram-connect, with a bridge for setups from before:
+  - `RAM_REMOTE_*` settings are still read when the `RAM_CONNECT_*` one
+    is empty (`internal/config`).
+  - A `ram_remote_device` cookie still lets its browser in, once: the
+    server hands back the same token as `ram_connect_device` (same hash,
+    so its passkeys still match) and clears the old one.
+  - Opening Postgres reseals any value still sealed under a
+    "ram-remote … v1" purpose with its "ram-connect … v1" purpose
+    (`store/reseal.go`). New sealed columns don't need adding there.
+  - `deploy/move-from-ram-remote.sh` (run by `make up`, `make db`,
+    `make run`, provisioning and the VM's auto-deploy before anything
+    else) moves `~/.config/ram-remote` to `~/.config/ram-connect`, renames
+    the variables in its `.env` files, and stops the old `ram-remote`
+    compose project without `-v`.
+  - What stays named the old way, on purpose: the database volume
+    (`ram-remote_postgres-data`, pinned in the compose file) and the
+    Postgres role and database (`ram_remote`), since renaming either
+    would start an empty database; the old cache prefix in `sw.js`,
+    only to delete those caches.
+- The VM deploys itself: `~/ram-connect` there is a git checkout, and a
+  systemd timer (`ram-remote-autodeploy`, running `~/auto-deploy.sh`,
+  neither in this repo) pulls main every minute and runs compose. So a
+  merge to main is a deploy, and anything that changes how compose
+  starts must work when run by that script alone.
 
 ## Activity and battery
 
@@ -174,7 +202,7 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   usual items are added per VIN on the first read (one of each built-in
   kind, a partial unique index); custom ones are as many as he likes.
   The defaults are common intervals, never presented as Ram's. Notes on
-  services are sealed with their own purpose ("ram-remote service note
+  services are sealed with their own purpose ("ram-connect service note
   v1"); items and the rest of a record aren't. Due is whichever of km or
   months comes first: due soon within 10% of the interval (at least 500
   km or 21 days), due up to the same window past, overdue beyond. The
@@ -201,7 +229,7 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   the trip for feature scripts.
 - The mileage log (`truck/mileage.go`, `server/mileage_api.go`,
   `web/mileage.*`) reads only saved trips and the owner's marks in
-  `trip_tags`, never Ram. A mark's note is sealed ("ram-remote trip tag
+  `trip_tags`, never Ram. A mark's note is sealed ("ram-connect trip tag
   v1"); the work/personal word isn't. His mark beats Ram's
   `isBusinessTrip`; Ram's "not work" never means personal. Trip tiles
   carry `data-trip-id` (and `data-ram-work` when Ram says work) for
@@ -238,7 +266,7 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   `schedule`.
 - It has no outside temperature yet: Ram's status doesn't carry one, so
   the reason is always `no_outside_temperature` and it never sends.
-  `RAM_REMOTE_WARMUP_SENDS` is off by default; off means practice mode
+  `RAM_CONNECT_WARMUP_SENDS` is off by default; off means practice mode
   (decide and log, send nothing). Turning it on needs the owner's explicit
   go-ahead, and until a thermometer is wired in it still won't send.
 - It skips on battery under 60%, engine already running, doors unlocked,
@@ -288,7 +316,7 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   /api/truck` sends it, behind the device cookie like everything else.
   The UID never goes to the PWA.
 - Anything Ram-related that the scripts in `scripts/` save goes under
-  `~/.config/ram-remote/` with mode `0600`, never inside the repo.
+  `~/.config/ram-connect/` with mode `0600`, never inside the repo.
 - Scripts redact before they print or save. That covers the VIN, location,
   UID, name, email, phone, address, licence plate and emergency contacts.
   Locations hide in odd places, like encoded route lines
@@ -305,14 +333,14 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   assertion and sends the action with the sealed saved PIN. The PIN is
   never typed or sent for an approval; if it's missing or refused, the app
   opens the PIN screen and asks for a fresh approval.
-- `RAM_REMOTE_PUBLIC_URL` enables passkeys. It must be an HTTPS origin with
+- `RAM_CONNECT_PUBLIC_URL` enables passkeys. It must be an HTTPS origin with
   a hostname, such as `https://ram-connect.example.ts.net`; an IP address
   is refused. The RP ID is the host and the origin is scheme://host (config
   keeps only the lower-case origin, with a port if one was given). Empty
   turns passkeys off, and every passkey endpoint answers
   `passkey_unavailable`.
 - A credential belongs to one device cookie: the SHA-256 hash of
-  `ram_remote_device` is the WebAuthn user handle, and every read and write
+  `ram_connect_device` is the WebAuthn user handle, and every read and write
   is scoped to it. Signing out deletes that device's passkeys; signing out
   on another device doesn't. Credentials live in `passkeys` (migration 012),
   unsealed, with the library's JSON kept opaque.

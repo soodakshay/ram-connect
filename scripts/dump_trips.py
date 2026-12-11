@@ -25,7 +25,7 @@ their type. Any text longer than 64 characters is hidden too, whatever its
 field is called, because the first run let an encoded route through (error
 messages may be up to 400). The VIN and account ID are replaced. Times,
 distances, durations and fuel figures are kept. Long lists are cut to their
-first 3 items. The same output is saved to ~/.config/ram-remote/trips-shape.json
+first 3 items. The same output is saved to ~/.config/ram-connect/trips-shape.json
 (readable only by you). Send Claude what it prints.
 """
 import asyncio
@@ -36,7 +36,7 @@ import re
 import time
 from pathlib import Path
 
-DUMP_FILE = Path.home() / ".config" / "ram-remote" / "trips-shape.json"
+DUMP_FILE = Path.home() / ".config" / "ram-connect" / "trips-shape.json"
 
 # A key with any of these words in it hides everything under it. Keys are
 # split into words ("startLatitude" is "start" and "latitude"), so that

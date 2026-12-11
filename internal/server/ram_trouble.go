@@ -7,7 +7,7 @@ import (
 	"net"
 	"net/http"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 // appStoppedWaiting reports whether the browser gave up on the request (a

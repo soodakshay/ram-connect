@@ -1,4 +1,4 @@
-module ram-remote
+module ram-connect
 
 go 1.25.0
 

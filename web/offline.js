@@ -1,4 +1,4 @@
-// Offline. When ram-remote can't be reached, home shows the copy of the
+// Offline. When ram-connect can't be reached, home shows the copy of the
 // truck kept on this device, says how old it is, and holds commands back
 // until the server answers again. Where the browser allows a service
 // worker (HTTPS only), the app's own files are kept too, so it opens at
@@ -127,7 +127,7 @@
       return;
     }
     if (offlineNow && event.detail && event.detail.fromUser) {
-      showToast("Still can't reach ram-remote. It keeps trying.", { tone: 'info', title: 'Offline' });
+      showToast("Still can't reach ram-connect. It keeps trying.", { tone: 'info', title: 'Offline' });
     }
     const copy = readCopy();
     enterOffline(copy && copy.savedAt);
@@ -185,7 +185,7 @@
     event.stopImmediatePropagation();
     if (event.type === 'pointerdown') return;
     const isTrip = control.id === 'trip-card';
-    showToast(isTrip ? 'Trips open once ram-remote answers again.' : "Can't send commands offline. They work again once ram-remote answers.",
+    showToast(isTrip ? 'Trips open once ram-connect answers again.' : "Can't send commands offline. They work again once ram-connect answers.",
       { tone: 'info', title: 'Offline' });
   }
 

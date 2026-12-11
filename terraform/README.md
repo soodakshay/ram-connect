@@ -1,7 +1,7 @@
 # ram-connect on a home server
 
 This Terraform setup makes a fresh Ubuntu 24.04 VM in VirtualBox on a home server,
-installs Docker and Compose in it, copies ram-remote in, and runs the app
+installs Docker and Compose in it, copies ram-connect in, and runs the app
 with `restart: always`. Tailscale is installed; once signed in, Serve puts
 the app on the tailnet over HTTPS.
 
@@ -38,7 +38,7 @@ terraform apply
 
 The first run downloads the image, boots the VM, waits for cloud-init and
 Docker, copies the repo to `/home/ubuntu/ram-connect`, writes
-`~/.config/ram-remote/compose.env` (mode 600) with a fresh database
+`~/.config/ram-connect/compose.env` (mode 600) with a fresh database
 password and sealing key, then builds and starts the app. It prints the
 SSH command and the local app URL when done.
 
@@ -47,12 +47,12 @@ public internet.
 
 ## Tailscale
 
-Put a Tailscale auth key in `~/.config/ram-remote/tailscale-auth-key` on
+Put a Tailscale auth key in `~/.config/ram-connect/tailscale-auth-key` on
 the home server, mode 600:
 
 ```sh
-install -m 600 /dev/null ~/.config/ram-remote/tailscale-auth-key
-$EDITOR ~/.config/ram-remote/tailscale-auth-key
+install -m 600 /dev/null ~/.config/ram-connect/tailscale-auth-key
+$EDITOR ~/.config/ram-connect/tailscale-auth-key
 ./scripts/tailscale-up.sh
 ```
 
@@ -73,10 +73,10 @@ this tailnet). No Funnel.
 
 Passkeys need the app's public HTTPS origin, so they work on the tailnet's
 Serve URL, not the plain-HTTP test URL. On the VM, add the origin to
-`~/.config/ram-remote/compose.env` (mode 600):
+`~/.config/ram-connect/compose.env` (mode 600):
 
 ```sh
-RAM_REMOTE_PUBLIC_URL=https://ram-connect.example.ts.net
+RAM_CONNECT_PUBLIC_URL=https://ram-connect.example.ts.net
 ```
 
 Use the HTTPS Tailscale Serve URL, with a hostname. An IP address, including
@@ -86,10 +86,10 @@ picks up the change:
 ```sh
 cd /home/ubuntu/ram-connect
 sudo -n docker compose -f deploy/compose.yaml -f terraform/compose.always.yaml \
-  --env-file /home/ubuntu/.config/ram-remote/compose.env up -d
+  --env-file /home/ubuntu/.config/ram-connect/compose.env up -d
 ```
 
-The compose file forwards `RAM_REMOTE_PUBLIC_URL` to the app service. An empty
+The compose file forwards `RAM_CONNECT_PUBLIC_URL` to the app service. An empty
 value turns passkeys off. Open the app at that same HTTPS address in the
 browser; a passkey is bound to it.
 

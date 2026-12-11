@@ -1,4 +1,4 @@
-# Developing ram-remote
+# Developing ram-connect
 
 This guide is for someone new to the repository. Read the
 [README](../README.md) first, then this. `AGENTS.md` has the house style and
@@ -10,7 +10,7 @@ and it does not try to be a general Stellantis client.
 ## The shape of the app
 
 ```
-phone (PWA) --HTTPS--> Tailscale Serve --> ram-remote (Go) --HTTPS--> Stellantis cloud --> truck
+phone (PWA) --HTTPS--> Tailscale Serve --> ram-connect (Go) --HTTPS--> Stellantis cloud --> truck
                                              |
                                          Postgres (or in-memory)
 ```
@@ -53,9 +53,9 @@ phone (PWA) --HTTPS--> Tailscale Serve --> ram-remote (Go) --HTTPS--> Stellantis
 
 | Package | Responsibility |
 | --- | --- |
-| `cmd/ram-remote` | Reads config, opens the store, wires the server. No logic. |
+| `cmd/ram-connect` | Reads config, opens the store, wires the server. No logic. |
 | `cmd/devdb` | Starts the embedded Postgres used by `make db` and the store tests. |
-| `internal/config` | `RAM_REMOTE_*` settings, defaults and redacted printing. |
+| `internal/config` | `RAM_CONNECT_*` settings, defaults and redacted printing. |
 | `internal/uconnect` | Stellantis login, status, trips, commands and notifications. |
 | `internal/truck` | Product logic and the small store interfaces it needs. |
 | `internal/store` | Postgres and in-memory state, migrations and sealing. |
@@ -72,18 +72,18 @@ implements them; `truck` and `server` do not import `store` for behaviour.
 
 ## Data and secrets
 
-- Postgres is used when `RAM_REMOTE_DATABASE_URL` is set; otherwise the app
+- Postgres is used when `RAM_CONNECT_DATABASE_URL` is set; otherwise the app
   uses `store.Memory`. The memory store loses everything on restart.
 - Schema changes are new numbered files in `internal/store/migrations/`.
   Never edit an old migration. The runner applies each file once, in order.
 - The Ram session is stored only sealed (AES-256-GCM, key from
-  `RAM_REMOTE_SEALING_KEY`). Trips, trip tags and service notes are sealed
+  `RAM_CONNECT_SEALING_KEY`). Trips, trip tags and service notes are sealed
   too, each with its own purpose string so one cannot be opened as another.
 - Passkey credentials are not sealed: they are public keys, scoped to the
   device cookie's hash. The device cookie itself is never stored, only its
   hash.
 - The sealing key and database URL never go in the repository. For Docker,
-  `make up` writes `~/.config/ram-remote/compose.env` (mode 0600).
+  `make up` writes `~/.config/ram-connect/compose.env` (mode 0600).
 - The device cookie is the only browser credential. It is HttpOnly,
   SameSite=Strict, and lasts 90 days.
 - Do not log the VIN, account ID, PIN, tokens, passkey assertions or
@@ -115,7 +115,7 @@ Ram's three progress places once per check. Do not add bursts.
 ## Passkeys (WebAuthn)
 
 Touch ID / Face ID approval lives in `internal/auth`, `server/passkey_api.go`
-and `web/passkey.js`. It is off unless `RAM_REMOTE_PUBLIC_URL` is an HTTPS
+and `web/passkey.js`. It is off unless `RAM_CONNECT_PUBLIC_URL` is an HTTPS
 origin with a hostname (for example `https://ram-connect.example.ts.net`); an
 IP address is refused, and an empty value makes every passkey endpoint answer
 `passkey_unavailable`. Config keeps only the lower-case origin. The RP ID is
@@ -138,7 +138,7 @@ the host and the origin is `scheme://host`.
   spends the token before sending, then uses the sealed saved PIN. The PIN is
   never typed or sent for an approval. If the saved PIN is missing or refused,
   the app opens the PIN screen and asks for a fresh approval.
-- The device hash is the SHA-256 of the `ram_remote_device` cookie; it is the
+- The device hash is the SHA-256 of the `ram_connect_device` cookie; it is the
   WebAuthn user handle and scopes every read and write. Signing out deletes
   that device's passkeys; signing out elsewhere does not. Credentials live in
   `passkeys` (migration 012) as the library's opaque JSON.
@@ -250,10 +250,10 @@ Postgres use `restart: always`, and the VM is built from the working tree.
 
 ## Troubleshooting
 
-- **Port 8080 is taken:** use `RAM_REMOTE_PORT=8081 make up`, or stop the
+- **Port 8080 is taken:** use `RAM_CONNECT_PORT=8081 make up`, or stop the
   other process.
 - **Sign-in is lost after a restart:** you are on the memory store. Set
-  `RAM_REMOTE_DATABASE_URL` and `RAM_REMOTE_SEALING_KEY`, or use `make db`.
+  `RAM_CONNECT_DATABASE_URL` and `RAM_CONNECT_SEALING_KEY`, or use `make db`.
 - **The app says "sign in again":** the Ram session expired or the sealing key
   changed. Sign in again; the saved PIN may need to be set again.
 - **Ram says 502 or times out:** the unofficial API is having a moment. Retry

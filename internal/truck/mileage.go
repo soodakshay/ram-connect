@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/store"
+	"ram-connect/internal/uconnect"
 )
 
 // ErrBadTag means the tag isn't one the mileage log knows: a purpose other

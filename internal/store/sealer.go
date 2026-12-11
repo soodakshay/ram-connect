@@ -20,8 +20,8 @@ var (
 // Each kind of sealed value has its purpose bound in, so a value sealed as
 // one kind won't open as another.
 var (
-	sessionPurpose = []byte("ram-remote session v1")
-	tripPurpose    = []byte("ram-remote trip v1")
+	sessionPurpose = []byte("ram-connect session v1")
+	tripPurpose    = []byte("ram-connect trip v1")
 )
 
 // sealer encrypts and authenticates with AES-256-GCM. Each sealed value is

@@ -23,7 +23,7 @@ var testDatabaseURL string
 
 var _ = BeforeSuite(func() {
 	port := freePort()
-	runtimeDirectory, err := os.MkdirTemp("", "ram-remote-postgres-")
+	runtimeDirectory, err := os.MkdirTemp("", "ram-connect-postgres-")
 	Expect(err).NotTo(HaveOccurred())
 	DeferCleanup(os.RemoveAll, runtimeDirectory)
 

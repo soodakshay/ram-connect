@@ -15,10 +15,10 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/server"
-	"ram-remote/internal/store"
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/server"
+	"ram-connect/internal/store"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
 )
 
 func (f *fakeTruck) Extras(context.Context) (truck.Extras, error) {
@@ -38,7 +38,7 @@ var _ = Describe("The truck's extras", func() {
 		ramTruck = &fakeTruck{}
 		logs = &bytes.Buffer{}
 		devices := &fakeDeviceStore{Memory: store.NewMemory()}
-		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
+		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-connect</h1>")}}
 		handler = server.New(&fakeRamSession{}, ramTruck, devices, nil, webFiles, slog.New(slog.NewTextHandler(logs, nil)))
 
 		signIn := httptest.NewRequest(http.MethodPost, "/api/session", strings.NewReader(goodSignIn))

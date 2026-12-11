@@ -21,7 +21,7 @@ Run, with the ID from the server's "Sent the truck a command" log line
 Redaction is dump_trips.py's: places, names, the VIN and the account ID are
 hidden, and so is any text longer than 64 characters whatever its key. The
 truck's nickname is replaced too, since notification text may use it. The
-same output is saved to ~/.config/ram-remote/command-check.json (readable
+same output is saved to ~/.config/ram-connect/command-check.json (readable
 only by you). Send Claude what it prints.
 """
 import asyncio
@@ -34,7 +34,7 @@ from pathlib import Path
 
 from dump_trips import key_words, read_endpoint, shape_answers
 
-DUMP_FILE = Path.home() / ".config" / "ram-remote" / "command-check.json"
+DUMP_FILE = Path.home() / ".config" / "ram-connect" / "command-check.json"
 
 # The server's commandIDPattern: only plain ID characters go into a URL.
 COMMAND_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,100}$")

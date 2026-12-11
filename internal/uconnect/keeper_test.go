@@ -12,7 +12,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 // fakeRamLogin answers like Ram's login services would, from whatever the

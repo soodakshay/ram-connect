@@ -10,7 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 const (

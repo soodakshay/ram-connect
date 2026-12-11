@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 // smoothnessShortestWeek is the least rated driving a week needs before it

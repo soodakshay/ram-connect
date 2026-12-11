@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/warmup/schedule"
 )
 
 // View is what the app shows about the warm-up.

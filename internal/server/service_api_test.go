@@ -14,10 +14,10 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/server"
-	"ram-remote/internal/store"
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/server"
+	"ram-connect/internal/store"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
 )
 
 type setServiceItem struct {
@@ -81,7 +81,7 @@ var _ = Describe("Service reminders", func() {
 	BeforeEach(func() {
 		ramTruck = &fakeTruck{}
 		devices := &fakeDeviceStore{Memory: store.NewMemory()}
-		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
+		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-connect</h1>")}}
 		logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
 		handler = server.New(&fakeRamSession{}, ramTruck, devices, nil, webFiles, logger)
 

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"time"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/store"
+	"ram-connect/internal/uconnect"
 )
 
 // statsPeriods is how many weeks, and how many months, the charts show.

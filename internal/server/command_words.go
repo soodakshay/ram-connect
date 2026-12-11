@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 // The app follows a command for a minute and a half, so a quarter of an

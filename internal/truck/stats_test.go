@@ -11,9 +11,9 @@ import (
 	. "github.com/onsi/gomega"
 	. "github.com/onsi/gomega/gstruct"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/store"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
 )
 
 // failingStatsStore is the memory store, failing to list trips for stats

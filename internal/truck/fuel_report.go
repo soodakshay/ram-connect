@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/store"
+	"ram-connect/internal/uconnect"
 )
 
 // A rise this big between two reports is a fill-up: well past what the

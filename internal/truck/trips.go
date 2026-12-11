@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 // tripsPerPage is how many saved trips one page of the trips screen shows.

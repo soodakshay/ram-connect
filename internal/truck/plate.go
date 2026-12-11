@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"ram-remote/internal/store"
+	"ram-connect/internal/store"
 )
 
 // ErrBadPlate means the plate isn't one a province would issue: 2 to 8

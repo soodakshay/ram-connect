@@ -13,7 +13,7 @@ Run:
     python scripts/dump_raw_status.py
 
 It prints the truck's services and the climate-related fields only. The full
-answers are saved to ~/.config/ram-remote/raw-status.json (readable only by
+answers are saved to ~/.config/ram-connect/raw-status.json (readable only by
 you), with the VIN, location and personal details removed, in case Claude
 needs to see more. Send Claude what it prints.
 """
@@ -27,7 +27,7 @@ from pathlib import Path
 from py_uconnect import API, BRANDS
 from py_uconnect.exceptions import APIError
 
-DUMP_FILE = Path.home() / ".config" / "ram-remote" / "raw-status.json"
+DUMP_FILE = Path.home() / ".config" / "ram-connect" / "raw-status.json"
 
 # Keys whose values are personal and never leave this machine. Compared lowercase.
 PERSONAL_KEYS = {

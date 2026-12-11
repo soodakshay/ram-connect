@@ -7,15 +7,15 @@ import (
 	"os"
 	"time"
 
-	"ram-remote/internal/auth"
-	"ram-remote/internal/config"
-	"ram-remote/internal/server"
-	"ram-remote/internal/store"
-	"ram-remote/internal/streetmap"
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
-	"ram-remote/internal/warmup"
-	"ram-remote/web"
+	"ram-connect/internal/auth"
+	"ram-connect/internal/config"
+	"ram-connect/internal/server"
+	"ram-connect/internal/store"
+	"ram-connect/internal/streetmap"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
+	"ram-connect/internal/warmup"
+	"ram-connect/web"
 )
 
 // Ram's services usually answer in a second or two; this stops a hung call
@@ -30,7 +30,7 @@ func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	settings, err := config.Load(os.Getenv)
 	if err != nil {
-		logger.Error("ram-remote can't start", "error", err)
+		logger.Error("ram-connect can't start", "error", err)
 		os.Exit(1)
 	}
 
@@ -48,7 +48,7 @@ func main() {
 	mapMaker, err := streetmap.NewMaker(&http.Client{Timeout: tileTimeout}, settings.MapTileURL,
 		settings.MapUserAgent, uconnect.SystemClock{})
 	if err != nil {
-		logger.Error("ram-remote can't start: check RAM_REMOTE_MAP_TILE_URL", "error", err)
+		logger.Error("ram-connect can't start: check RAM_CONNECT_MAP_TILE_URL", "error", err)
 		os.Exit(1)
 	}
 	ramTruck := truck.New(ramSession, vehicleAPI, state, mapMaker)
@@ -65,7 +65,7 @@ func main() {
 
 	passkeys, err := auth.New(passkeyStore{state}, settings.PublicURL, logger)
 	if err != nil {
-		logger.Error("ram-remote can't start: check RAM_REMOTE_PUBLIC_URL", "error", err)
+		logger.Error("ram-connect can't start: check RAM_CONNECT_PUBLIC_URL", "error", err)
 		os.Exit(1)
 	}
 
@@ -75,11 +75,11 @@ func main() {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	logger.Info("ram-remote is up", "address", settings.ListenAddress, "keeps_state", settings.KeepsState())
+	logger.Info("ram-connect is up", "address", settings.ListenAddress, "keeps_state", settings.KeepsState())
 	logger.Warn("plain HTTP and no Tailscale checks yet: only the cookie from signing in guards the truck. " +
 		"From other devices, use this machine's Tailscale IP so the password and cookie travel encrypted")
 	if err := httpServer.ListenAndServe(); err != nil {
-		logger.Error("ram-remote stopped", "error", err)
+		logger.Error("ram-connect stopped", "error", err)
 		os.Exit(1)
 	}
 }
@@ -161,13 +161,13 @@ type truckWithWarmups struct {
 
 // scheduleWarmups starts the warm-up scheduler. Nothing tells it the
 // outside temperature yet (Ram's status has none), so it skips every
-// warm-up; and unless RAM_REMOTE_WARMUP_SENDS is on it never sends.
+// warm-up; and unless RAM_CONNECT_WARMUP_SENDS is on it never sends.
 func scheduleWarmups(settings config.Config, ramTruck *truck.Truck, state appState, logger *slog.Logger) *warmup.Scheduler {
 	scheduler := warmup.New(warmup.Parts{
 		Truck: ramTruck, Store: state, Clock: warmup.SystemClock{}, Sends: settings.WarmupSends, Logger: logger,
 	})
 	if settings.WarmupSends {
-		logger.Warn("RAM_REMOTE_WARMUP_SENDS is on: the morning warm-up may start the truck by itself")
+		logger.Warn("RAM_CONNECT_WARMUP_SENDS is on: the morning warm-up may start the truck by itself")
 	}
 	go scheduler.Run(context.Background())
 	return scheduler
@@ -178,7 +178,7 @@ func scheduleWarmups(settings config.Config, ramTruck *truck.Truck, state appSta
 // kept in memory and lost on restart.
 func openState(settings config.Config, logger *slog.Logger) appState {
 	if !settings.KeepsState() {
-		logger.Warn("no RAM_REMOTE_DATABASE_URL: sign-ins and trips are kept in memory and lost on restart")
+		logger.Warn("no RAM_CONNECT_DATABASE_URL: sign-ins and trips are kept in memory and lost on restart")
 		return store.NewMemory()
 	}
 	postgres, err := store.OpenPostgres(context.Background(), settings.DatabaseURL, settings.SealingKey)

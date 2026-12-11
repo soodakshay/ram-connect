@@ -5,8 +5,8 @@ import (
 	"errors"
 	"sync"
 
-	"ram-remote/internal/streetmap"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/streetmap"
+	"ram-connect/internal/uconnect"
 )
 
 // ErrNoLocation means the truck hasn't said where it is.

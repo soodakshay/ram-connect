@@ -1,7 +1,7 @@
 """
 Read-only check: will Ram's login service give us a long-lived session?
 
-ram-remote wants to sign in once with your password, forget the password, and
+ram-connect wants to sign in once with your password, forget the password, and
 keep only a session token. This checks whether your account allows that. It
 sends NO commands, needs no PIN, and never writes your password anywhere.
 
@@ -12,7 +12,7 @@ Setup (same venv as the other script):
     pip install py-uconnect==1.0.5
 
 1. Sign in once. This saves only the session token, to
-   ~/.config/ram-remote/long-session-test.json (readable only by you):
+   ~/.config/ram-connect/long-session-test.json (readable only by you):
        python scripts/check_long_session.py login RAM_US
 2. Later, refresh using only the saved token. Try after 15 minutes, again
    after a couple of hours, and again tomorrow:
@@ -40,7 +40,7 @@ from py_uconnect.exceptions import UconnectError
 # Private helpers, so py-uconnect is pinned to 1.0.5 in the setup above.
 from py_uconnect import auth
 
-TOKEN_FILE = Path.home() / ".config" / "ram-remote" / "long-session-test.json"
+TOKEN_FILE = Path.home() / ".config" / "ram-connect" / "long-session-test.json"
 TIMEOUT = aiohttp.ClientTimeout(total=30)
 
 # 90 days. py-uconnect asks for 300 seconds and logs in again every hour.
@@ -74,7 +74,7 @@ async def sign_in(session, brand, email, password, session_seconds):
 
 
 async def mint_aws_credentials(session, brand, login_token, cookies):
-    """The same chain ram-remote runs every hour: from the sign-in's cookies
+    """The same chain ram-connect runs every hour: from the sign-in's cookies
     (so the same device) and the token, without the password."""
     await bootstrap(session, brand, cookies)
     response = await auth._gigya(

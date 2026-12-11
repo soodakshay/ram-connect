@@ -33,7 +33,7 @@ body or message show only their length, as in check_command.py. The truck's
 nickname is replaced. Long lists are cut to their first 3 items, except
 the health report's items: they're shown as {itemKey: value}, groups
 nested, every one of them, with the same hiding applied to each value. The
-same output is saved to ~/.config/ram-remote/extras-probe.json (readable
+same output is saved to ~/.config/ram-connect/extras-probe.json (readable
 only by you). Send Claude what it prints.
 """
 import asyncio
@@ -49,7 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_command import hide_messages, private_ids  # noqa: E402
 from dump_trips import read_endpoint, shape_answers  # noqa: E402
 
-DUMP_FILE = Path.home() / ".config" / "ram-remote" / "extras-probe.json"
+DUMP_FILE = Path.home() / ".config" / "ram-connect" / "extras-probe.json"
 
 # Status fields worth seeing for tires: the list itself, how many wheels,
 # and anything that names a trailer or the tire pressure system.

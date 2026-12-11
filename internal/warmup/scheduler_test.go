@@ -10,10 +10,10 @@ import (
 	. "github.com/onsi/gomega"
 	"github.com/onsi/gomega/gbytes"
 
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
-	"ram-remote/internal/warmup"
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
+	"ram-connect/internal/warmup"
+	"ram-connect/internal/warmup/schedule"
 )
 
 // Tuesday, December 8, 2026. the app's zone is on EST, five hours behind UTC, so
@@ -126,7 +126,7 @@ var _ = Describe("The warm-up scheduler", func() {
 
 			Expect(ramTruck.actionsSent()).To(BeEmpty())
 			Expect(plans.current().LastOutcome.Result).To(Equal(schedule.ResultPractice))
-			Expect(logs).To(gbytes.Say("Warm-up would start the truck now, but RAM_REMOTE_WARMUP_SENDS is off"))
+			Expect(logs).To(gbytes.Say("Warm-up would start the truck now, but RAM_CONNECT_WARMUP_SENDS is off"))
 		})
 
 		It("goes ahead with the battery at exactly 60%", func() {

@@ -18,13 +18,13 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/server"
-	"ram-remote/internal/store"
-	"ram-remote/internal/streetmap"
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
-	"ram-remote/internal/warmup"
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/server"
+	"ram-connect/internal/store"
+	"ram-connect/internal/streetmap"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
+	"ram-connect/internal/warmup"
+	"ram-connect/internal/warmup/schedule"
 )
 
 // fakeRamSession answers from whatever the test sets and records sign-ins.
@@ -247,6 +247,15 @@ var _ = Describe("Server", func() {
 
 	cookieFrom := func(recorder *httptest.ResponseRecorder) *http.Cookie {
 		for _, cookie := range recorder.Result().Cookies() {
+			if cookie.Name == "ram_connect_device" {
+				return cookie
+			}
+		}
+		return nil
+	}
+
+	oldCookieFrom := func(recorder *httptest.ResponseRecorder) *http.Cookie {
+		for _, cookie := range recorder.Result().Cookies() {
 			if cookie.Name == "ram_remote_device" {
 				return cookie
 			}
@@ -264,7 +273,7 @@ var _ = Describe("Server", func() {
 		ramSession = &fakeRamSession{access: uconnect.Access{UID: "fake-uid"}}
 		ramTruck = &fakeTruck{commandProgress: uconnect.CommandProgress{State: uconnect.CommandPending}}
 		logs = &bytes.Buffer{}
-		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
+		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-connect</h1>")}}
 		devices = &fakeDeviceStore{Memory: store.NewMemory()}
 		handler = server.New(ramSession, ramTruck, devices, nil, webFiles, slog.New(slog.NewTextHandler(logs, nil)))
 
@@ -406,6 +415,37 @@ var _ = Describe("Server", func() {
 		)
 	})
 
+	Describe("the device cookie from before the rename", func() {
+		var oldCookie *http.Cookie
+
+		BeforeEach(func() {
+			oldCookie = &http.Cookie{Name: "ram_remote_device", Value: deviceCookie.Value}
+		})
+
+		It("still lets the browser in, and hands it the same token under the new name", func() {
+			recorder := sendWith(oldCookie, http.MethodGet, "/api/session", "", "")
+
+			Expect(recorder.Code).To(Equal(http.StatusOK))
+			renamed := cookieFrom(recorder)
+			Expect(renamed.Value).To(Equal(deviceCookie.Value))
+			Expect(renamed.MaxAge).To(BeNumerically(">", 0))
+			Expect(renamed.HttpOnly).To(BeTrue())
+			Expect(oldCookieFrom(recorder).MaxAge).To(BeNumerically("<", 0))
+		})
+
+		It("leaves a browser already on the new name alone", func() {
+			recorder := send(http.MethodGet, "/api/session", "", "")
+
+			Expect(recorder.Result().Cookies()).To(BeEmpty())
+		})
+
+		It("is let go on signing out too", func() {
+			recorder := sendWith(oldCookie, http.MethodDelete, "/api/session", "", "")
+
+			Expect(oldCookieFrom(recorder).MaxAge).To(BeNumerically("<", 0))
+		})
+	})
+
 	Describe("signing out", func() {
 		It("forgets the session", func() {
 			recorder := send(http.MethodDelete, "/api/session", "", "")
@@ -520,7 +560,7 @@ var _ = Describe("Server", func() {
 
 		DescribeTable("is needed for the rest of the API, without Ram being asked",
 			func(method, path, contentType, body string) {
-				for _, cookie := range []*http.Cookie{nil, {Name: "ram_remote_device", Value: "MADEUPTOKEN"}} {
+				for _, cookie := range []*http.Cookie{nil, {Name: "ram_connect_device", Value: "MADEUPTOKEN"}} {
 					recorder := sendWith(cookie, method, path, contentType, body)
 
 					Expect(recorder.Code).To(Equal(http.StatusUnauthorized))
@@ -956,7 +996,7 @@ var _ = Describe("Server", func() {
 
 			Expect(recorder.Code).To(Equal(http.StatusOK))
 			body, _ := io.ReadAll(recorder.Body)
-			Expect(string(body)).To(ContainSubstring("ram-remote"))
+			Expect(string(body)).To(ContainSubstring("ram-connect"))
 		})
 	})
 

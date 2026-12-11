@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/truck"
+	"ram-connect/internal/store"
+	"ram-connect/internal/truck"
 )
 
 // A tag is a word and a short note; anything much bigger isn't one.

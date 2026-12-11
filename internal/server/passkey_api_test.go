@@ -19,11 +19,11 @@ import (
 
 	"github.com/go-webauthn/webauthn/protocol"
 
-	"ram-remote/internal/auth"
-	"ram-remote/internal/server"
-	"ram-remote/internal/store"
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/auth"
+	"ram-connect/internal/server"
+	"ram-connect/internal/store"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
 )
 
 // fakePasskeyService answers from whatever the test sets and records the
@@ -161,7 +161,7 @@ var _ = Describe("Passkeys", func() {
 
 	cookieFrom := func(recorder *httptest.ResponseRecorder) *http.Cookie {
 		for _, cookie := range recorder.Result().Cookies() {
-			if cookie.Name == "ram_remote_device" {
+			if cookie.Name == "ram_connect_device" {
 				return cookie
 			}
 		}
@@ -193,7 +193,7 @@ var _ = Describe("Passkeys", func() {
 		devices = &fakeDeviceStore{Memory: store.NewMemory()}
 		passkeys = &fakePasskeyService{available: true}
 		logs = &bytes.Buffer{}
-		webFiles = fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
+		webFiles = fstest.MapFS{"index.html": {Data: []byte("<h1>ram-connect</h1>")}}
 		handler = server.New(ramSession, ramTruck, devices, passkeys, webFiles,
 			slog.New(slog.NewTextHandler(logs, nil)))
 		cookie = signIn(nil)

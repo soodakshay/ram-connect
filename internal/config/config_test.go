@@ -8,7 +8,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/config"
+	"ram-connect/internal/config"
 )
 
 var fakeSealingKey = []byte("fake-sealing-key-of-32-bytes-ok!")
@@ -25,13 +25,13 @@ var _ = Describe("Load", func() {
 		Expect(loaded.ListenAddress).To(Equal("0.0.0.0:8080"))
 		Expect(loaded.KeepsState()).To(BeFalse())
 		Expect(loaded.MapTileURL).To(Equal("https://tile.openstreetmap.org/{z}/{x}/{y}.png"))
-		Expect(loaded.MapUserAgent).To(HavePrefix("ram-remote/"))
+		Expect(loaded.MapUserAgent).To(HavePrefix("ram-connect/"))
 	})
 
 	It("takes the database and its sealing key", func() {
 		loaded, err := config.Load(environment(map[string]string{
-			"RAM_REMOTE_DATABASE_URL": "postgres://ram_remote:fake-password@127.0.0.1:5433/ram_remote",
-			"RAM_REMOTE_SEALING_KEY":  base64.StdEncoding.EncodeToString(fakeSealingKey),
+			"RAM_CONNECT_DATABASE_URL": "postgres://ram_remote:fake-password@127.0.0.1:5433/ram_remote",
+			"RAM_CONNECT_SEALING_KEY":  base64.StdEncoding.EncodeToString(fakeSealingKey),
 		}))
 
 		Expect(err).NotTo(HaveOccurred())
@@ -39,17 +39,40 @@ var _ = Describe("Load", func() {
 		Expect(loaded.SealingKey).To(Equal(fakeSealingKey))
 	})
 
+	It("still takes the RAM_REMOTE_ names from before the rename", func() {
+		loaded, err := config.Load(environment(map[string]string{
+			"RAM_REMOTE_DATABASE_URL": "postgres://ram_remote:fake-password@127.0.0.1:5433/ram_remote",
+			"RAM_REMOTE_SEALING_KEY":  base64.StdEncoding.EncodeToString(fakeSealingKey),
+			"RAM_REMOTE_LISTEN":       "127.0.0.1:9090",
+		}))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.KeepsState()).To(BeTrue())
+		Expect(loaded.SealingKey).To(Equal(fakeSealingKey))
+		Expect(loaded.ListenAddress).To(Equal("127.0.0.1:9090"))
+	})
+
+	It("prefers the RAM_CONNECT_ name when both are set", func() {
+		loaded, err := config.Load(environment(map[string]string{
+			"RAM_CONNECT_LISTEN": "127.0.0.1:9091",
+			"RAM_REMOTE_LISTEN":  "127.0.0.1:9090",
+		}))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.ListenAddress).To(Equal("127.0.0.1:9091"))
+	})
+
 	It("takes another address, tile server and User-Agent", func() {
 		loaded, err := config.Load(environment(map[string]string{
-			"RAM_REMOTE_LISTEN":         "127.0.0.1:9090",
-			"RAM_REMOTE_MAP_TILE_URL":   "https://tiles.example/{z}/{x}/{y}.png",
-			"RAM_REMOTE_MAP_USER_AGENT": "ram-remote-test/1.0",
+			"RAM_CONNECT_LISTEN":         "127.0.0.1:9090",
+			"RAM_CONNECT_MAP_TILE_URL":   "https://tiles.example/{z}/{x}/{y}.png",
+			"RAM_CONNECT_MAP_USER_AGENT": "ram-connect-test/1.0",
 		}))
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(loaded.ListenAddress).To(Equal("127.0.0.1:9090"))
 		Expect(loaded.MapTileURL).To(Equal("https://tiles.example/{z}/{x}/{y}.png"))
-		Expect(loaded.MapUserAgent).To(Equal("ram-remote-test/1.0"))
+		Expect(loaded.MapUserAgent).To(Equal("ram-connect-test/1.0"))
 	})
 
 	It("lets the warm-up send nothing unless told to", func() {
@@ -68,7 +91,7 @@ var _ = Describe("Load", func() {
 
 	It("takes a public URL and keeps only its lower-case origin with its port", func() {
 		loaded, err := config.Load(environment(map[string]string{
-			"RAM_REMOTE_PUBLIC_URL": "https://Ram-Connect.Example.ts.net:8443/some/path?x=1",
+			"RAM_CONNECT_PUBLIC_URL": "https://Ram-Connect.Example.ts.net:8443/some/path?x=1",
 		}))
 
 		Expect(err).NotTo(HaveOccurred())
@@ -77,7 +100,7 @@ var _ = Describe("Load", func() {
 
 	It("strips a trailing dot and leaves off a port that wasn't given", func() {
 		loaded, err := config.Load(environment(map[string]string{
-			"RAM_REMOTE_PUBLIC_URL": "https://Ram-Connect.Example.ts.net./some/path",
+			"RAM_CONNECT_PUBLIC_URL": "https://Ram-Connect.Example.ts.net./some/path",
 		}))
 
 		Expect(err).NotTo(HaveOccurred())
@@ -86,7 +109,7 @@ var _ = Describe("Load", func() {
 
 	DescribeTable("refuses a public URL that isn't an https origin",
 		func(value string) {
-			_, err := config.Load(environment(map[string]string{"RAM_REMOTE_PUBLIC_URL": value}))
+			_, err := config.Load(environment(map[string]string{"RAM_CONNECT_PUBLIC_URL": value}))
 
 			Expect(err).To(MatchError(config.ErrBadPublicURL))
 		},
@@ -99,7 +122,7 @@ var _ = Describe("Load", func() {
 
 	DescribeTable("lets the warm-up start the truck only for an exact on or true",
 		func(value string, sends bool) {
-			loaded, err := config.Load(environment(map[string]string{"RAM_REMOTE_WARMUP_SENDS": value}))
+			loaded, err := config.Load(environment(map[string]string{"RAM_CONNECT_WARMUP_SENDS": value}))
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(loaded.WarmupSends).To(Equal(sends))
@@ -113,14 +136,14 @@ var _ = Describe("Load", func() {
 	)
 
 	It("ignores a sealing key without a database", func() {
-		loaded, err := config.Load(environment(map[string]string{"RAM_REMOTE_SEALING_KEY": "not even base64!"}))
+		loaded, err := config.Load(environment(map[string]string{"RAM_CONNECT_SEALING_KEY": "not even base64!"}))
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(loaded.SealingKey).To(BeNil())
 	})
 
 	It("needs a sealing key with a database", func() {
-		_, err := config.Load(environment(map[string]string{"RAM_REMOTE_DATABASE_URL": "postgres://x"}))
+		_, err := config.Load(environment(map[string]string{"RAM_CONNECT_DATABASE_URL": "postgres://x"}))
 
 		Expect(err).To(MatchError(config.ErrMissingSealingKey))
 	})
@@ -128,8 +151,8 @@ var _ = Describe("Load", func() {
 	DescribeTable("refuses a sealing key that isn't 32 bytes of base64",
 		func(key string) {
 			_, err := config.Load(environment(map[string]string{
-				"RAM_REMOTE_DATABASE_URL": "postgres://x",
-				"RAM_REMOTE_SEALING_KEY":  key,
+				"RAM_CONNECT_DATABASE_URL": "postgres://x",
+				"RAM_CONNECT_SEALING_KEY":  key,
 			}))
 
 			Expect(err).To(MatchError(config.ErrBadSealingKey))

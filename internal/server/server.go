@@ -10,12 +10,12 @@ import (
 
 	"github.com/go-webauthn/webauthn/protocol"
 
-	"ram-remote/internal/auth"
-	"ram-remote/internal/store"
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
-	"ram-remote/internal/warmup"
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/auth"
+	"ram-connect/internal/store"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
+	"ram-connect/internal/warmup"
+	"ram-connect/internal/warmup/schedule"
 )
 
 // PasskeyService registers and checks the device's passkeys before a

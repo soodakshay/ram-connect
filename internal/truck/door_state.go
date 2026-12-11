@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/store"
+	"ram-connect/internal/uconnect"
 )
 
 // Where the door state shown came from.

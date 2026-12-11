@@ -13,8 +13,8 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/server"
-	"ram-remote/internal/store"
+	"ram-connect/internal/server"
+	"ram-connect/internal/store"
 )
 
 // filesThatWontList stand in for web files that can't be read at all.
@@ -66,7 +66,7 @@ var _ = Describe("The app's own files, for working offline", func() {
 
 	appFiles := func() fstest.MapFS {
 		return fstest.MapFS{
-			"index.html":    {Data: []byte("<h1>ram-remote</h1>")},
+			"index.html":    {Data: []byte("<h1>ram-connect</h1>")},
 			"app.js":        {Data: []byte("console.log('hi')")},
 			"app.css":       {Data: []byte("body {}")},
 			"sw.js":         {Data: []byte("// the worker")},
