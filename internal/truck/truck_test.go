@@ -178,6 +178,26 @@ var _ = Describe("Truck", func() {
 		ctx = context.Background()
 	})
 
+	Describe("VIN", func() {
+		It("is the account's first vehicle's, read from the vehicle list once", func() {
+			first, err := ramTruck.VIN(ctx)
+			Expect(err).NotTo(HaveOccurred())
+			again, err := ramTruck.VIN(ctx)
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect([]string{first, again}).To(Equal([]string{"FAKEVIN0000000001", "FAKEVIN0000000001"}))
+			Expect(ramAPI.vehicleLists).To(Equal(1))
+		})
+
+		It("passes on why there's no access", func() {
+			keeper.accessError = uconnect.ErrSessionExpired
+
+			_, err := ramTruck.VIN(ctx)
+
+			Expect(err).To(MatchError(uconnect.ErrSessionExpired))
+		})
+	})
+
 	Describe("Overview", func() {
 		It("names the account's first vehicle and gives its VIN and status", func() {
 			engineOn := true

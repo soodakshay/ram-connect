@@ -155,6 +155,7 @@ type fakeTruck struct {
 	mileageLogsAsked []mileageAsked
 	fuel             fakeFuel
 	service          fakeService
+	receipts         fakeReceipts
 }
 
 func (f *fakeTruck) SetPIN(_ context.Context, pin string) error {

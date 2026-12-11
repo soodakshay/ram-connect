@@ -238,6 +238,17 @@ func (t *Truck) Image(ctx context.Context) (uconnect.Image, error) {
 	return image, nil
 }
 
+// VIN is the account's first vehicle's, for things kept by truck outside
+// this package, like receipt scans. Ram is asked only for the vehicle list,
+// and only when the account changed.
+func (t *Truck) VIN(ctx context.Context) (string, error) {
+	_, vehicle, err := t.accessAndVehicle(ctx)
+	if err != nil {
+		return "", err
+	}
+	return vehicle.VIN, nil
+}
+
 func (t *Truck) accessAndVehicle(ctx context.Context) (uconnect.Access, uconnect.Vehicle, error) {
 	access, err := t.keeper.Access(ctx)
 	if err != nil {

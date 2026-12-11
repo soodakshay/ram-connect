@@ -39,6 +39,9 @@ type Memory struct {
 	// from one counter; nothing compares an item's ID with a record's.
 	service       map[string]*serviceMemory
 	lastServiceID int64
+	// Receipt scans (receipts.go), oldest first.
+	receiptScans      []keptReceiptScan
+	lastReceiptScanID int64
 }
 
 func NewMemory() *Memory {

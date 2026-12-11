@@ -17,6 +17,10 @@ const (
 	defaultMapTileURL   = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 	defaultMapUserAgent = "ram-connect/1.0 (self-hosted truck dashboard)"
 
+	// The vision model the owner runs in LM Studio on the home server. The
+	// small one: it reads a receipt in seconds on the NUC's CPU.
+	defaultReceiptReaderModel = "google/gemma-4-e2b"
+
 	sealingKeyLength = 32
 )
 
@@ -30,6 +34,11 @@ var (
 
 	// ErrBadPublicURL means the public URL isn't an https origin.
 	ErrBadPublicURL = errors.New("RAM_CONNECT_PUBLIC_URL must be an https URL with a host, e.g. https://ram-connect.example.ts.net")
+
+	// ErrBadReceiptReaderURL means the receipt reader's address isn't a
+	// plain http or https URL.
+	ErrBadReceiptReaderURL = errors.New("RAM_CONNECT_RECEIPT_READER_URL must be an http or https URL with a host and " +
+		"no password or query, e.g. http://10.0.2.2:1234/v1 for LM Studio on the VM's host")
 )
 
 // Config is what ram-connect runs with. The database URL can hold a password
@@ -48,6 +57,11 @@ type Config struct {
 	// unless RAM_CONNECT_WARMUP_SENDS is exactly "on" or "true": until
 	// the owner says go, warm-ups are only decided and logged.
 	WarmupSends bool
+	// ReceiptReaderURL is the OpenAI-compatible API of the vision model that
+	// reads fuel receipts, such as LM Studio's on the home server. It's
+	// empty when receipt scanning is off.
+	ReceiptReaderURL   string
+	ReceiptReaderModel string
 }
 
 // Load reads the settings through lookup, which is os.Getenv outside tests.
@@ -61,6 +75,10 @@ func Load(lookupVariable func(name string) string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	receiptReaderURL, err := receiptReaderURLFrom(lookup("RAM_CONNECT_RECEIPT_READER_URL"))
+	if err != nil {
+		return Config{}, err
+	}
 	config := Config{
 		ListenAddress: valueOr(lookup("RAM_CONNECT_LISTEN"), defaultListenAddress),
 		DatabaseURL:   lookup("RAM_CONNECT_DATABASE_URL"),
@@ -68,6 +86,9 @@ func Load(lookupVariable func(name string) string) (Config, error) {
 		MapTileURL:    valueOr(lookup("RAM_CONNECT_MAP_TILE_URL"), defaultMapTileURL),
 		MapUserAgent:  valueOr(lookup("RAM_CONNECT_MAP_USER_AGENT"), defaultMapUserAgent),
 		WarmupSends:   switchedOn(lookup("RAM_CONNECT_WARMUP_SENDS")),
+
+		ReceiptReaderURL:   receiptReaderURL,
+		ReceiptReaderModel: valueOr(lookup("RAM_CONNECT_RECEIPT_READER_MODEL"), defaultReceiptReaderModel),
 	}
 	if config.DatabaseURL == "" {
 		return config, nil
@@ -105,6 +126,25 @@ func publicURLFrom(value string) (string, error) {
 	return origin, nil
 }
 
+// receiptReaderURLFrom takes plain http as well as https: the reader is on
+// the home server, reached from the VM over VirtualBox's own network. It
+// refuses a password or query, which would end up in logs.
+func receiptReaderURLFrom(value string) (string, error) {
+	if value == "" {
+		return "", nil
+	}
+	parsed, err := url.Parse(value)
+	if err != nil {
+		return "", ErrBadReceiptReaderURL
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	plain := parsed.User == nil && parsed.RawQuery == "" && parsed.Fragment == ""
+	if (scheme != "http" && scheme != "https") || parsed.Host == "" || !plain {
+		return "", ErrBadReceiptReaderURL
+	}
+	return strings.TrimSuffix(value, "/"), nil
+}
+
 func sealingKeyFrom(encoded string) ([]byte, error) {
 	if encoded == "" {
 		return nil, ErrMissingSealingKey
@@ -135,10 +175,11 @@ func (c Config) KeepsState() bool {
 }
 
 // String leaves out the database URL, the sealing key and the public URL's
-// host, which can name a private tailnet.
+// and receipt reader's hosts, which can name a private network.
 func (c Config) String() string {
-	return fmt.Sprintf("config.Config{ListenAddress: %q, database: %t, MapTileURL: %q, WarmupSends: %t, passkeys: %t}",
-		c.ListenAddress, c.KeepsState(), c.MapTileURL, c.WarmupSends, c.PublicURL != "")
+	return fmt.Sprintf("config.Config{ListenAddress: %q, database: %t, MapTileURL: %q, WarmupSends: %t, passkeys: %t, "+
+		"receiptReader: %t}",
+		c.ListenAddress, c.KeepsState(), c.MapTileURL, c.WarmupSends, c.PublicURL != "", c.ReceiptReaderURL != "")
 }
 
 // GoString covers %#v, which ignores String.

@@ -9,6 +9,7 @@ import (
 
 	"ram-connect/internal/auth"
 	"ram-connect/internal/config"
+	"ram-connect/internal/receipt"
 	"ram-connect/internal/server"
 	"ram-connect/internal/store"
 	"ram-connect/internal/streetmap"
@@ -24,6 +25,11 @@ const ramTimeout = 30 * time.Second
 
 // A tile is tens of kilobytes; one that takes longer than this isn't coming.
 const tileTimeout = 15 * time.Second
+
+// The receipt reader is a vision model on the home server: seconds for a
+// photo, longer while it loads itself. The queue gives each read its own
+// limit too; this only stops a hung connection.
+const receiptReaderTimeout = 5 * time.Minute
 
 // main only wires the pieces from internal/ together and starts the server.
 func main() {
@@ -62,6 +68,7 @@ func main() {
 	ramTruck.SyncTrips(truck.RealWaiter{}, uconnect.SystemClock{}, logger)
 	go ramTruck.RunTripSync(context.Background())
 	warmups := scheduleWarmups(settings, ramTruck, state, logger)
+	receipts := readReceipts(settings, ramTruck, state, logger)
 
 	passkeys, err := auth.New(passkeyStore{state}, settings.PublicURL, logger)
 	if err != nil {
@@ -71,7 +78,7 @@ func main() {
 
 	httpServer := &http.Server{
 		Addr:              settings.ListenAddress,
-		Handler:           server.New(ramSession, truckWithWarmups{ramTruck, warmups}, state, passkeys, web.Files, logger),
+		Handler:           server.New(ramSession, truckForServer{ramTruck, warmups, receipts}, state, passkeys, web.Files, logger),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -97,6 +104,7 @@ type appState interface {
 	truck.TripTagStore
 	truck.ServiceStore
 	warmup.Store
+	receipt.Store
 	SavePasskey(ctx context.Context, passkey store.Passkey) error
 	PasskeysForDevice(ctx context.Context, deviceHash []byte) ([]store.Passkey, error)
 	UpdatePasskeyUse(ctx context.Context, credentialID []byte, signCount uint32, usedAt time.Time) error
@@ -152,11 +160,13 @@ func (s passkeyStore) DeletePasskeysForDevice(ctx context.Context, deviceHash []
 	return s.state.DeletePasskeysForDevice(ctx, deviceHash)
 }
 
-// truckWithWarmups is the truck and its morning warm-up plan, which the
-// server reaches through the same interface.
-type truckWithWarmups struct {
+// truckForServer is the truck, its morning warm-up plan and its receipt
+// scans, which the server reaches through the same interface. Scheduler and
+// Queue both have a Run, which nothing calls through here.
+type truckForServer struct {
 	*truck.Truck
 	*warmup.Scheduler
+	*receipt.Queue
 }
 
 // scheduleWarmups starts the warm-up scheduler. Nothing tells it the
@@ -171,6 +181,25 @@ func scheduleWarmups(settings config.Config, ramTruck *truck.Truck, state appSta
 	}
 	go scheduler.Run(context.Background())
 	return scheduler
+}
+
+// readReceipts starts the queue that reads fuel receipts' photos. Without
+// RAM_CONNECT_RECEIPT_READER_URL scanning is off and the app hides it.
+func readReceipts(settings config.Config, ramTruck *truck.Truck, state appState, logger *slog.Logger) *receipt.Queue {
+	parts := receipt.Parts{Store: state, Truck: ramTruck, Clock: receipt.SystemClock{}, Logger: logger}
+	if settings.ReceiptReaderURL != "" {
+		model, err := receipt.NewVisionModel(&http.Client{Timeout: receiptReaderTimeout},
+			settings.ReceiptReaderURL, settings.ReceiptReaderModel)
+		if err != nil {
+			logger.Error("ram-connect can't start: check RAM_CONNECT_RECEIPT_READER_URL", "error", err)
+			os.Exit(1)
+		}
+		parts.Model = model
+		logger.Info("Fuel receipts are read by a vision model", "model", settings.ReceiptReaderModel)
+	}
+	queue := receipt.New(parts)
+	go queue.Run(context.Background())
+	return queue
 }
 
 // openState uses Postgres when a database is set (the listen address is

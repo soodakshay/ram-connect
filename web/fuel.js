@@ -4,7 +4,10 @@
 // price a new fill-up, the Fuel screen with fill-ups by month, what each
 // drive's fuel cost on the journey screen, and the tank and currency in
 // Settings. The report is worked out on the server from saved readings,
-// trips and prices, so asking for it never asks Ram. Uses app.js's api,
+// trips and prices, so asking for it never asks Ram. A read receipt
+// (receipts.js) fills in the form for its fill-up through ram:receipt-use;
+// once that's saved, ram:receipt-used lets the scan go. Each render fires
+// ram:fuel with the report. Uses app.js's api,
 // byId, element, show, showToast, messageFor and clockText. It sits in a
 // function so its names can't clash with the other scripts'.
 (() => {
@@ -29,12 +32,13 @@
       else forgetFuel();
     });
     document.addEventListener('ram:journey', (event) => showJourneyCost(event.detail && event.detail.trip));
+    document.addEventListener('ram:receipt-use', useReceipt);
     byId('fuel-open').addEventListener('click', openFuel);
     byId('fuel-back').addEventListener('click', closeFuel);
     byId('fuel-ask').addEventListener('submit', savePriceAsked);
     byId('fuel-ask-kind').addEventListener('click', chooseAskKind);
     byId('fuel-ask-dismiss').addEventListener('click', dismissAsked);
-    byId('fuel-add-open').addEventListener('click', openAddForm);
+    byId('fuel-add-open').addEventListener('click', () => openAddForm(null));
     byId('fuel-add-cancel').addEventListener('click', closeAddForm);
     byId('fuel-add').addEventListener('submit', addFillUp);
     byId('fuel-months').addEventListener('click', onMonthsClick);
@@ -57,6 +61,11 @@
   function forgetFuel() {
     report = null;
     byId('fuel-card').hidden = true;
+    announceFuel();
+  }
+
+  function announceFuel() {
+    document.dispatchEvent(new CustomEvent('ram:fuel', { detail: report }));
   }
 
   async function loadFuel() {
@@ -98,6 +107,7 @@
     if (!byId('fuel').hidden) renderMonths();
     if (journeyTripID) renderJourneyCost();
     if (!byId('settings').hidden) fillSettings();
+    announceFuel();
   }
 
   // Numbers
@@ -157,7 +167,14 @@
 
   function renderAsk() {
     const asked = report.askPrice;
-    byId('fuel-ask').hidden = !asked;
+    const form = byId('fuel-ask');
+    form.hidden = !asked;
+    form.dataset.fillUpId = asked ? String(asked.id) : '';
+    if (form.dataset.receiptFillUp && form.dataset.receiptFillUp !== form.dataset.fillUpId) {
+      // A receipt's price for the fill-up asked about before.
+      byId('fuel-ask-amount').value = '';
+      forgetAskReceipt();
+    }
     if (!asked) return;
     const amount = litresText(asked);
     byId('fuel-ask-text').textContent =
@@ -190,7 +207,17 @@
       return;
     }
     const change = askKind === 'litre' ? { pricePerLitre: amount } : { totalPaid: amount };
-    if (await changeFillUp(asked.id, change, 'Fill-up priced')) byId('fuel-ask-amount').value = '';
+    const receipt = byId('fuel-ask').dataset.receipt;
+    if (await changeFillUp(asked.id, change, 'Fill-up priced')) {
+      byId('fuel-ask-amount').value = '';
+      forgetAskReceipt();
+      if (receipt) receiptUsed(receipt);
+    }
+  }
+
+  function forgetAskReceipt() {
+    delete byId('fuel-ask').dataset.receipt;
+    delete byId('fuel-ask').dataset.receiptFillUp;
   }
 
   async function dismissAsked() {
@@ -386,10 +413,11 @@
     return price;
   }
 
-  function openRowEditor(row, fillUp) {
+  // fromReceipt is a receipt's price, which goes in instead of the saved one.
+  function openRowEditor(row, fillUp, fromReceipt) {
     for (const open of byId('fuel-months').querySelectorAll('.fuel-row-editor')) open.remove();
     const editor = element('form', 'fuel-row-editor');
-    const usesTotal = typeof fillUp.totalPaid === 'number';
+    const usesTotal = fromReceipt ? fromReceipt.name === 'totalPaid' : typeof fillUp.totalPaid === 'number';
     const label = element('label', 'fuel-money', usesTotal ? 'Total paid' : 'Price per litre');
     const input = element('input');
     input.type = 'text';
@@ -397,6 +425,10 @@
     input.autocomplete = 'off';
     input.name = usesTotal ? 'totalPaid' : 'pricePerLitre';
     input.value = usesTotal ? fillUp.totalPaid : (fillUp.pricePerLitre ? fillUp.pricePerLitre.toFixed(3) : '');
+    if (fromReceipt) {
+      input.value = fromReceipt.text;
+      editor.dataset.receipt = String(fromReceipt.scanID);
+    }
     input.placeholder = usesTotal ? '93.00' : '1.55';
     label.append(input);
     const save = element('button', 'primary fuel-row-save', 'Save');
@@ -409,7 +441,7 @@
     input.focus();
   }
 
-  function onRowPriceSubmit(event) {
+  async function onRowPriceSubmit(event) {
     const editor = event.target.closest('.fuel-row-editor');
     if (!editor) return;
     event.preventDefault();
@@ -419,15 +451,20 @@
       showToast('Type the amount, like 1.55.', { tone: 'problem', title: "That isn't a price" });
       return;
     }
-    changeFillUp(Number(editor.dataset.id), { [input.name]: amount }, 'Fill-up priced');
+    const receipt = editor.dataset.receipt;
+    if (await changeFillUp(Number(editor.dataset.id), { [input.name]: amount }, 'Fill-up priced') && receipt) {
+      receiptUsed(receipt);
+    }
   }
 
   // Adding a fill-up the readings missed
 
-  function openAddForm() {
+  function openAddForm(fromScan) {
     const form = byId('fuel-add');
     form.reset();
     byId('fuel-add-when').value = localInputValue(new Date());
+    delete form.dataset.receipt;
+    if (fromScan) fillAddFormFrom(fromScan);
     form.hidden = false;
     byId('fuel-add-open').hidden = true;
     byId('fuel-add-litres').focus();
@@ -436,6 +473,16 @@
   function closeAddForm() {
     byId('fuel-add').hidden = true;
     byId('fuel-add-open').hidden = false;
+    delete byId('fuel-add').dataset.receipt;
+  }
+
+  // A receipt's printed time is already the wall time datetime-local wants.
+  function fillAddFormFrom(scan) {
+    byId('fuel-add-when').value = scan.at || localInputValue(new Date(scan.scannedAt));
+    if (typeof scan.litres === 'number') byId('fuel-add-litres').value = String(scan.litres);
+    if (typeof scan.pricePerLitre === 'number') byId('fuel-add-price').value = scan.pricePerLitre.toFixed(3);
+    if (typeof scan.totalPaid === 'number') byId('fuel-add-total').value = scan.totalPaid.toFixed(2);
+    byId('fuel-add').dataset.receipt = String(scan.id);
   }
 
   // datetime-local wants the phone's own wall time, without a zone.
@@ -457,14 +504,83 @@
       }
       if (amount !== null) fillUp[name] = amount;
     }
+    const receipt = byId('fuel-add').dataset.receipt;
     const result = await api('POST', '/api/truck/fuel/fill-ups', fillUp);
     if (!result.ok) {
       if (result.status !== 401) showToast(messageFor(result.error), { tone: 'problem', title: "Couldn't add the fill-up" });
       return;
     }
     closeAddForm();
+    if (receipt) receiptUsed(receipt);
     showToast("It's in your fill-ups.", { tone: 'good', title: 'Fill-up added' });
     loadFuel();
+  }
+
+  // From a receipt
+
+  // useReceipt puts a read receipt's numbers in the form for its fill-up:
+  // the home card's question when that's the one asked about (onHome),
+  // else the fill-up's row on the Fuel screen, else a new fill-up. Nothing
+  // is saved until the owner checks it and taps Save.
+  function useReceipt(event) {
+    const scan = event.detail && event.detail.scan;
+    if (!scan || !report) return;
+    if (event.detail.onHome) {
+      fillAskFrom(scan);
+      return;
+    }
+    const fillUp = report.fillUps.find((each) => each.id === scan.fillUpId && !each.dismissed);
+    showFuelAsIs();
+    if (fillUp) openRowFrom(scan, fillUp);
+    else openAddForm(scan);
+  }
+
+  // A total is what was really paid; the litres the truck saw are a guess.
+  function receiptPrice(scan) {
+    if (typeof scan.totalPaid === 'number') return { name: 'totalPaid', text: scan.totalPaid.toFixed(2), scanID: scan.id };
+    if (typeof scan.pricePerLitre === 'number') return { name: 'pricePerLitre', text: scan.pricePerLitre.toFixed(3), scanID: scan.id };
+    return null;
+  }
+
+  function fillAskFrom(scan) {
+    const form = byId('fuel-ask');
+    const asked = report.askPrice;
+    const price = receiptPrice(scan);
+    if (!asked || asked.id !== scan.fillUpId || !price || form.dataset.receipt === String(scan.id)) return;
+    askKind = price.name === 'totalPaid' ? 'total' : 'litre';
+    renderAskKind();
+    byId('fuel-ask-amount').value = price.text;
+    form.dataset.receipt = String(scan.id);
+    form.dataset.receiptFillUp = String(asked.id);
+  }
+
+  // The Fuel screen without reloading the report, which would redraw the
+  // rows and close the editor about to open.
+  function showFuelAsIs() {
+    if (!byId('fuel').hidden) return;
+    show('fuel');
+    closeAddForm();
+    renderInsights();
+    renderMonths();
+  }
+
+  function openRowFrom(scan, fillUp) {
+    const price = receiptPrice(scan);
+    const row = byId('fuel-months').querySelector('.fuel-row[data-id="' + fillUp.id + '"]');
+    if (!price) {
+      showToast('That receipt has no total or price to add.', { tone: 'info', title: 'Nothing to fill in' });
+      return;
+    }
+    if (!row) {
+      showToast('That fill-up is older than the months shown here.', { tone: 'info', title: "Couldn't find the fill-up" });
+      return;
+    }
+    openRowEditor(row, fillUp, price);
+    row.scrollIntoView({ block: 'center' });
+  }
+
+  function receiptUsed(scanID) {
+    document.dispatchEvent(new CustomEvent('ram:receipt-used', { detail: { id: Number(scanID) } }));
   }
 
   // On the journey screen

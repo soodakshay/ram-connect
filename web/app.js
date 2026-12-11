@@ -104,6 +104,12 @@ const messages = {
   bad_service_record: "That service doesn't add up. Check the date (not in the future) and the odometer, and keep the note under 80 letters.",
   no_service_item: "That reminder isn't there any more. Go back and open Service again.",
   no_service_record: 'That service was already taken off.',
+  receipts_unavailable: "Receipt scanning isn't set up on the server. Its reader is LM Studio on the home server; see terraform/README.md.",
+  photo_required: "That wasn't sent as a photo. Reload the app and try again.",
+  photo_too_big: 'That photo is too big to send. Try a smaller one.',
+  bad_photo: "That photo couldn't be read. Try taking it again.",
+  bad_receipt: "That receipt couldn't be found. Reload the app and try again.",
+  no_receipt: 'That receipt was already taken off.',
 };
 
 // A request the app or the phone dropped itself (leaving a screen, going
@@ -331,7 +337,11 @@ async function api(method, path, body, { signal } = {}) {
   // A command body can hold the PIN or a passkey token, so a redirect must
   // never carry it somewhere else.
   const options = { method, headers: {}, signal, redirect: 'error' };
-  if (body !== undefined) {
+  if (body instanceof Blob) {
+    // A photo goes as it is, with its own type.
+    options.headers['Content-Type'] = body.type;
+    options.body = body;
+  } else if (body !== undefined) {
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(body);
   }
