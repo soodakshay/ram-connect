@@ -82,6 +82,7 @@
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></symbol>
   <symbol id="i-offline" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.3 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M6.5 8V5.5h3V8M14.5 8V5.5h3V8"/><path d="M6.5 14h3M8 12.5v3M14.5 14h3"/></symbol>
   <symbol id="i-activity" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
 </svg>
 
@@ -410,6 +411,21 @@
     </div>
 
     <!-- Opens the recent activity list (activity.js). -->
+    <!-- The 12-volt battery: charge, voltage and its last month (battery.js). -->
+    <div id="battery-card" class="card battery-card home-battery" hidden>
+      <button id="battery-open" type="button" class="battery-card-head" aria-label="Battery: see its charge over time">
+        <span id="battery-card-icon" class="round battery-card-icon" aria-hidden="true"><svg class="icon"><use href="#i-battery"/></svg></span>
+        <span class="battery-card-text">
+          <span class="muted battery-kicker">Battery</span>
+          <span class="battery-card-reading"><span id="battery-charge" class="card-title battery-charge" data-count-up>–</span><span id="battery-volts" class="muted battery-volts"></span></span>
+          <span id="battery-trend" class="battery-trend"></span>
+        </span>
+        <svg class="icon battery-card-go" aria-hidden="true"><use href="#i-forward"/></svg>
+      </button>
+      <svg id="battery-spark" class="battery-spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-labelledby="battery-spark-label" hidden><title id="battery-spark-label"></title></svg>
+      <p id="battery-note" class="battery-note" hidden></p>
+    </div>
+
     <button id="open-activity" type="button" class="card activity-entry home-activity">
       <span class="round round-lavender" aria-hidden="true"><svg class="icon"><use href="#i-activity"/></svg></span>
       <span class="activity-entry-text">
@@ -504,16 +520,6 @@
         <span id="health-when" class="muted health-when"></span>
       </div>
       <dl id="health-list" class="health-list"></dl>
-      <!-- The battery's last month, filled in by battery.js. -->
-      <div id="battery-watch" class="battery-watch" hidden>
-        <div class="battery-watch-head">
-          <span id="battery-since" class="muted"></span>
-          <span id="battery-trend" class="battery-trend"></span>
-        </div>
-        <svg id="battery-spark" class="battery-spark" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-labelledby="battery-spark-label"><title id="battery-spark-label"></title></svg>
-        <p id="battery-legend" class="battery-legend muted"><span class="battery-legend-dash" aria-hidden="true"></span><span id="battery-legend-text"></span></p>
-        <p id="battery-note" class="battery-note" hidden></p>
-      </div>
       <p id="health-checks" class="gauge-value" hidden></p>
       <p id="alarm-line" class="gauge-value" hidden></p>
       <p id="tracking-line" class="gauge-value worried" hidden></p>
@@ -750,6 +756,51 @@
   <p id="fuel-status" class="muted center" hidden></p>
   <div id="fuel-months" class="fuel-months"></div>
   <p class="muted fuel-method">Cost per 100 km is each drive's fuel at the price of the fill-up before it, over the distance driven.</p>
+</section>
+
+<!-- The battery over a week to six months: a charge graph, the voltage
+     and what the readings add up to (battery.js). -->
+<section id="battery" class="screen battery" hidden>
+  <header class="trips-head">
+    <button id="battery-back" type="button" class="round" aria-label="Back to the truck">
+      <svg class="icon"><use href="#i-back"/></svg>
+    </button>
+    <h1>Battery</h1>
+  </header>
+  <div id="battery-now" class="card battery-now">
+    <div class="battery-now-head">
+      <p class="battery-now-charge"><span id="battery-now-charge" data-count-up>–</span></p>
+      <span id="battery-now-chip" class="battery-chip" hidden></span>
+    </div>
+    <p id="battery-now-detail" class="muted battery-now-detail"></p>
+    <p id="battery-now-note" class="battery-note" hidden></p>
+  </div>
+  <div id="battery-range" class="segmented battery-range" role="radiogroup" aria-label="How far back">
+    <button type="button" role="radio" aria-checked="false" data-days="7">Week</button>
+    <button type="button" role="radio" aria-checked="true" data-days="30">Month</button>
+    <button type="button" role="radio" aria-checked="false" data-days="90">3 months</button>
+    <button type="button" role="radio" aria-checked="false" data-days="180">6 months</button>
+  </div>
+  <p id="battery-status" class="muted center" hidden></p>
+  <div id="battery-charts">
+    <div class="card battery-chart-card">
+      <div class="battery-chart-head">
+        <h2 class="battery-section-title">Charge</h2>
+        <span id="battery-readout" class="muted battery-readout">Tap the graph for a reading</span>
+      </div>
+      <svg id="battery-chart" class="battery-chart" viewBox="0 0 320 170" role="img" aria-labelledby="battery-chart-label"><title id="battery-chart-label"></title></svg>
+      <p class="battery-legend muted"><span class="battery-legend-dash" aria-hidden="true"></span><span id="battery-legend-text"></span></p>
+    </div>
+    <div id="battery-volts-card" class="card battery-chart-card" hidden>
+      <div class="battery-chart-head">
+        <h2 class="battery-section-title">Voltage</h2>
+      </div>
+      <svg id="battery-volts-chart" class="battery-chart" viewBox="0 0 320 170" role="img" aria-labelledby="battery-volts-label"><title id="battery-volts-label"></title></svg>
+      <p class="battery-legend muted"><span class="battery-legend-band" aria-hidden="true"></span>12.4–12.7 V is healthy at rest; over 13.2 V it's charging</p>
+    </div>
+  </div>
+  <div id="battery-insights" class="battery-insights"></div>
+  <p class="muted battery-method">Readings come from the truck's own reports, saved each time the app checks on it, so the graph has gaps where nobody looked. Drain while parked is the middle of the drops between readings 6 to 72 hours apart.</p>
 </section>
 
 <!-- Service reminders: every item, when it's next due, and its history

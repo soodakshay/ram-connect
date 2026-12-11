@@ -64,8 +64,40 @@ const (
 	minTrendSpan     = 12 * time.Hour
 )
 
-// The app's sparkline shows a month.
-const batteryHistoryShown = 30 * 24 * time.Hour
+// The trend, level and health always look at the last month, whatever
+// stretch the app shows, so a week's view says the same as the home card.
+const batteryHistoryAssessed = 30 * 24 * time.Hour
+
+// The stretches the app can show, in days. The store keeps 180.
+var batteryRanges = map[int]bool{7: true, 30: true, 90: true, 180: true}
+
+const defaultBatteryDays = 30
+
+// BatteryRangeOffered says whether the app may ask for this many days.
+func BatteryRangeOffered(days int) bool {
+	return batteryRanges[days]
+}
+
+// BatteryView is the stretch of readings the app wants, and the zone its
+// days are cut in. The zero value is the last 30 days in UTC.
+type BatteryView struct {
+	Days int
+	Zone *time.Location
+}
+
+func (v BatteryView) days() int {
+	if v.Days == 0 {
+		return defaultBatteryDays
+	}
+	return v.Days
+}
+
+func (v BatteryView) zone() *time.Location {
+	if v.Zone == nil {
+		return time.UTC
+	}
+	return v.Zone
+}
 
 // The health forecast looks at the last month of voltage readings, and
 // only once there are enough of them spread far enough apart to mean
@@ -90,17 +122,20 @@ type BatteryHealth struct {
 	Note        string  `json:"note"`
 }
 
-// BatteryReport is the battery's last month and what it adds up to.
-// Trend, ChargePerDay, Level and Health are left out when there's too
-// little to go on. LowChargeBelow is the charge it calls low, for the app
+// BatteryReport is the readings in the stretch the app asked for and what
+// they add up to. Trend, ChargePerDay, Level and Health come from the last
+// month and are left out when there's too little to go on; Insights cover
+// the stretch shown. LowChargeBelow is the charge it calls low, for the app
 // to draw.
 type BatteryReport struct {
+	Days           int                    `json:"days"`
 	Readings       []store.BatteryReading `json:"readings"`
 	Latest         *store.BatteryReading  `json:"latest,omitempty"`
 	Trend          BatteryTrend           `json:"trend,omitempty"`
 	ChargePerDay   *float64               `json:"chargePerDay,omitempty"`
 	Level          BatteryLevel           `json:"level,omitempty"`
 	Health         *BatteryHealth         `json:"health,omitempty"`
+	Insights       *BatteryInsights       `json:"insights,omitempty"`
 	LowChargeBelow float64                `json:"lowChargeBelow"`
 }
 
@@ -120,21 +155,33 @@ func (t *Truck) WatchBattery(readings BatteryStore, clock uconnect.Clock, logger
 	t.battery = &batteryWatch{readings: readings, clock: clock, logger: logger, lastSaved: map[string]time.Time{}}
 }
 
-// Battery reports the battery's last month of readings and how it's doing.
-func (t *Truck) Battery(ctx context.Context) (BatteryReport, error) {
+// Battery reports the battery's readings over the stretch the app asked
+// for and how it's doing.
+func (t *Truck) Battery(ctx context.Context, view BatteryView) (BatteryReport, error) {
 	if t.battery == nil {
-		return assessBattery(nil), nil
+		return assessBattery(nil, time.Time{}, view), nil
 	}
 	_, vehicle, err := t.accessAndVehicle(ctx)
 	if err != nil {
 		return BatteryReport{}, err
 	}
-	since := t.battery.clock.Now().Add(-batteryHistoryShown)
-	readings, err := t.battery.readings.BatteryReadingsSince(ctx, vehicle.VIN, since)
+	now := t.battery.clock.Now()
+	readings, err := t.battery.readings.BatteryReadingsSince(ctx, vehicle.VIN, earlier(shownFrom(now, view), now.Add(-batteryHistoryAssessed)))
 	if err != nil {
 		return BatteryReport{}, err
 	}
-	return assessBattery(readings), nil
+	return assessBattery(readings, now, view), nil
+}
+
+func shownFrom(now time.Time, view BatteryView) time.Time {
+	return now.Add(-time.Duration(view.days()) * 24 * time.Hour)
+}
+
+func earlier(first, second time.Time) time.Time {
+	if first.Before(second) {
+		return first
+	}
+	return second
 }
 
 // recordBattery saves the battery reading from a status, once per report.
@@ -173,22 +220,38 @@ func (w *batteryWatch) save(ctx context.Context, vin string, reading store.Batte
 	}
 }
 
-// assessBattery sums up readings, oldest first.
-func assessBattery(readings []store.BatteryReading) BatteryReport {
-	report := BatteryReport{Readings: readings, LowChargeBelow: lowChargeBelow}
-	if len(readings) == 0 {
-		report.Readings = []store.BatteryReading{}
+// assessBattery sums up readings, oldest first: the last month for the
+// trend, level and health, and the stretch the app asked for for the
+// insights.
+func assessBattery(readings []store.BatteryReading, now time.Time, view BatteryView) BatteryReport {
+	report := BatteryReport{Days: view.days(), Readings: readingsFrom(readings, shownFrom(now, view)), LowChargeBelow: lowChargeBelow}
+	assessed := readingsFrom(readings, now.Add(-batteryHistoryAssessed))
+	if len(assessed) == 0 {
+		report.Insights = batteryInsights(report.Readings, nil, view.zone())
 		return report
 	}
-	latest := readings[len(readings)-1]
+	latest := assessed[len(assessed)-1]
 	report.Latest = &latest
-	if chargePerDay, known := chargeChangePerDay(readings); known {
+	if chargePerDay, known := chargeChangePerDay(assessed); known {
 		report.ChargePerDay = &chargePerDay
 		report.Trend = trendOf(chargePerDay)
 	}
 	report.Level = levelOf(latest, report.ChargePerDay)
-	report.Health = voltageHealth(readings)
+	report.Health = voltageHealth(assessed)
+	report.Insights = batteryInsights(report.Readings, report.ChargePerDay, view.zone())
 	return report
+}
+
+// readingsFrom are the readings at or after from, never nil, so the app
+// gets a list.
+func readingsFrom(readings []store.BatteryReading, from time.Time) []store.BatteryReading {
+	kept := []store.BatteryReading{}
+	for _, reading := range readings {
+		if !reading.ReportedAt.Before(from) {
+			kept = append(kept, reading)
+		}
+	}
+	return kept
 }
 
 // voltageHealth fits a line through the last month of voltage readings and

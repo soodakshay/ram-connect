@@ -119,6 +119,7 @@ type fakeTruck struct {
 
 	battery      truck.BatteryReport
 	batteryError error
+	batteryView  truck.BatteryView
 
 	extras      truck.Extras
 	extrasError error

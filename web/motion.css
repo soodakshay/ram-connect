@@ -605,6 +605,9 @@
   /* The battery's line draws itself, then its newest reading pops in. */
   .battery-spark .battery-line { animation: spark-draw 1.4s var(--glide) both; }
   .battery-spark .battery-dot { animation: fade-in 0.4s ease-out 1.2s both; }
+  .battery-chart .battery-line { animation: spark-draw 1.2s var(--glide) both; }
+  .battery-chart .battery-area,
+  .battery-chart .battery-point { animation: fade-in 0.5s ease-out 0.9s both; }
 
   /* Stats columns spring up from the baseline, one after another. */
   .stats-column {

@@ -140,9 +140,9 @@ var _ = Describe("Battery watch", func() {
 			_, err := unwatched.Overview(ctx)
 			Expect(err).NotTo(HaveOccurred())
 
-			report, err := unwatched.Battery(ctx)
+			report, err := unwatched.Battery(ctx, truck.BatteryView{})
 			Expect(err).NotTo(HaveOccurred())
-			Expect(report).To(Equal(truck.BatteryReport{Readings: []store.BatteryReading{}, LowChargeBelow: 65}))
+			Expect(report).To(Equal(truck.BatteryReport{Days: 30, Readings: []store.BatteryReading{}, LowChargeBelow: 65}))
 		})
 	})
 
@@ -154,10 +154,10 @@ var _ = Describe("Battery watch", func() {
 		}
 
 		It("has nothing to say before the first reading", func() {
-			report, err := ramTruck.Battery(ctx)
+			report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).NotTo(HaveOccurred())
-			Expect(report).To(Equal(truck.BatteryReport{Readings: []store.BatteryReading{}, LowChargeBelow: 65}))
+			Expect(report).To(Equal(truck.BatteryReport{Days: 30, Readings: []store.BatteryReading{}, LowChargeBelow: 65}))
 		})
 
 		It("shows the last 30 days, oldest first, with the newest as the latest", func() {
@@ -166,7 +166,7 @@ var _ = Describe("Battery watch", func() {
 			newest := batteryReading(now.Add(-time.Hour), 80)
 			save(newest, tooOld, older)
 
-			report, err := ramTruck.Battery(ctx)
+			report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(report.Readings).To(Equal([]store.BatteryReading{older, newest}))
@@ -178,7 +178,7 @@ var _ = Describe("Battery watch", func() {
 		It("gives no trend from too few readings", func() {
 			save(batteryReading(now.Add(-48*time.Hour), 80), batteryReading(now.Add(-time.Hour), 70))
 
-			report, err := ramTruck.Battery(ctx)
+			report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(report.Trend).To(BeEmpty())
@@ -188,7 +188,7 @@ var _ = Describe("Battery watch", func() {
 		It("gives no trend from readings bunched in a few hours", func() {
 			save(batteryReading(now.Add(-3*time.Hour), 80), batteryReading(now.Add(-2*time.Hour), 79), batteryReading(now.Add(-time.Hour), 78))
 
-			report, err := ramTruck.Battery(ctx)
+			report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(report.ChargePerDay).To(BeNil())
@@ -204,7 +204,7 @@ var _ = Describe("Battery watch", func() {
 				batteryReading(now, 80),
 			)
 
-			report, err := ramTruck.Battery(ctx)
+			report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(report.Trend).To(Equal(truck.BatterySteady))
@@ -214,7 +214,7 @@ var _ = Describe("Battery watch", func() {
 		It("works out a fall in percent a day, and watches a fast one", func() {
 			save(batteryReading(now.Add(-48*time.Hour), 80), batteryReading(now.Add(-24*time.Hour), 76), batteryReading(now, 72))
 
-			report, err := ramTruck.Battery(ctx)
+			report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(report.Trend).To(Equal(truck.BatteryFalling))
@@ -225,7 +225,7 @@ var _ = Describe("Battery watch", func() {
 		It("calls a slow fall falling without watching it", func() {
 			save(batteryReading(now.Add(-48*time.Hour), 80), batteryReading(now.Add(-24*time.Hour), 79), batteryReading(now, 77.6))
 
-			report, err := ramTruck.Battery(ctx)
+			report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(report.Trend).To(Equal(truck.BatteryFalling))
@@ -236,7 +236,7 @@ var _ = Describe("Battery watch", func() {
 		It("sees a drive charging it back up", func() {
 			save(batteryReading(now.Add(-24*time.Hour), 66), batteryReading(now.Add(-12*time.Hour), 70), batteryReading(now, 74))
 
-			report, err := ramTruck.Battery(ctx)
+			report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(report.Trend).To(Equal(truck.BatteryRising))
@@ -247,7 +247,7 @@ var _ = Describe("Battery watch", func() {
 			func(charge, volts *float64) {
 				save(store.BatteryReading{ReportedAt: now, Charge: charge, Volts: volts})
 
-				report, err := ramTruck.Battery(ctx)
+				report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 				Expect(err).NotTo(HaveOccurred())
 				Expect(report.Level).To(Equal(truck.BatteryLow))
@@ -260,7 +260,7 @@ var _ = Describe("Battery watch", func() {
 		It("calls a battery at 65% and 12.2 V fine", func() {
 			save(store.BatteryReading{ReportedAt: now, Charge: batteryNumber(65.0), Volts: batteryNumber(12.2)})
 
-			report, err := ramTruck.Battery(ctx)
+			report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).NotTo(HaveOccurred())
 			Expect(report.Level).To(Equal(truck.BatteryOK))
@@ -269,7 +269,7 @@ var _ = Describe("Battery watch", func() {
 		It("passes on why there's no access", func() {
 			keeper.accessError = uconnect.ErrSessionExpired
 
-			_, err := ramTruck.Battery(ctx)
+			_, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).To(MatchError(uconnect.ErrSessionExpired))
 		})
@@ -278,7 +278,7 @@ var _ = Describe("Battery watch", func() {
 			failing := &failingBatteryReads{readError: errors.New("reading the battery readings: the database is unavailable")}
 			ramTruck.WatchBattery(failing, batteryClock{now: now}, slog.New(slog.NewTextHandler(logs, nil)))
 
-			_, err := ramTruck.Battery(ctx)
+			_, err := ramTruck.Battery(ctx, truck.BatteryView{})
 
 			Expect(err).To(MatchError(failing.readError))
 		})
@@ -291,7 +291,7 @@ var _ = Describe("Battery watch", func() {
 			}
 		}
 		health := func() *truck.BatteryHealth {
-			report, err := ramTruck.Battery(ctx)
+			report, err := ramTruck.Battery(ctx, truck.BatteryView{})
 			Expect(err).NotTo(HaveOccurred())
 			return report.Health
 		}

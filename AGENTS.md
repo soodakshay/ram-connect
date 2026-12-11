@@ -128,6 +128,18 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   readings spanning 12 hours; within 1%/day is steady. A 30-day voltage
   slope (five volt readings over two weeks) warns when the battery looks
   like it's weakening.
+- Battery has its own home card and screen (`web/battery.*`), not a part
+  of "Under the hood". `GET /api/truck/battery?days=&zone=` shows 7, 30,
+  90 or 180 days (30 when left out, else `400 bad_battery_range`); the
+  trend, level and health always come from the last 30 days, whatever
+  the stretch. Insights (`truck/battery_insights.go`) cover the stretch:
+  lowest, highest, average, days with a reading under 65% (cut in the
+  app's zone), drain while parked (median drop a day between readings 6
+  to 72 hours apart that didn't rise, from two such pairs), top-ups (a
+  rise of 5 points or more), days until 65% at a falling trend's pace,
+  and the newest voltage's band (charging from 13.2 V, full from 12.6,
+  good from 12.4, fair from 12.2, else low). The graphs lift the pen over
+  gaps of more than three days, since nobody knows what happened there.
 - Fuel readings work like battery readings (`truck.FuelStore`,
   `WatchFuel`): saved while reading status, once per report, kept 365
   days, percent, litres and odometer as pointers. The time is the fuel

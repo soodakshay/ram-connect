@@ -53,7 +53,7 @@ type Truck interface {
 	Trips(ctx context.Context, from int) (truck.TripPage, error)
 	SavedTrips(ctx context.Context) (truck.TripPage, error)
 	TripMap(ctx context.Context, tripNumber int, size truck.TripMapSize) ([]byte, error)
-	Battery(ctx context.Context) (truck.BatteryReport, error)
+	Battery(ctx context.Context, view truck.BatteryView) (truck.BatteryReport, error)
 	Extras(ctx context.Context) (truck.Extras, error)
 	Stats(ctx context.Context, now time.Time) (truck.Stats, error)
 	Insights(ctx context.Context, now time.Time) (truck.Insights, error)

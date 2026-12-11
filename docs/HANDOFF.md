@@ -1090,6 +1090,17 @@ the pins and the image together if the development machine moves to a newer Go.
   and keeps it in the offline copy. Known limit: on a drive longer than
   15 minutes with no new report, home says stopped. The scheduled warm-up
   still reads the raw report, which only makes it skip more often.
+- Dec 10, 2026: the battery got its own card and screen.
+  The battery watch moved out of "Under the hood" (and its Battery row
+  with it) into a home card: charge, volts, trend, the month's sparkline
+  and the low or weakening note, shown straight from the truck's health
+  until the saved readings arrive. Tapping it opens the Battery screen: a
+  charge graph over a week, month, 3 or 6 months (the low zone shaded,
+  low readings in coral, tap or drag for a reading), a voltage graph with
+  the healthy resting band, and insight tiles (lowest, highest, average,
+  days under 65%, drain while parked, top-ups, days until low).
+  `/api/truck/battery` takes `?days=` and `?zone=`; see AGENTS.md for
+  how each insight is worked out. Still nothing asks Ram for more.
 
 ## Next steps
 
