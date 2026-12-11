@@ -1134,6 +1134,13 @@ the pins and the image together if the development machine moves to a newer Go.
   rename from ram-remote". Once every device has opened the app once,
   the cookie bridge and the reseal could go (not before Jan 2027).
 
+- Dec 11, 2026: after the rename landed, the VM's systemd timer is
+  `ram-connect-autodeploy` (it was `ram-remote-autodeploy`), and the
+  config folders on the Mac and the NUC moved to `~/.config/ram-connect`.
+  The VM's `~/auto-deploy.sh` runs `deploy/move-from-ram-remote.sh` and
+  reads `~/.config/ram-connect/compose.env`; the old script is
+  `~/auto-deploy.sh.bak`.
+
 ## Next steps
 
 Feature queue (the owner, Dec 8): one at a time, each its own agent, starting

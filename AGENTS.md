@@ -130,7 +130,7 @@ design (`docs/design/cute-mockup.html`) and the next steps.
     would start an empty database; the old cache prefix in `sw.js`,
     only to delete those caches.
 - The VM deploys itself: `~/ram-connect` there is a git checkout, and a
-  systemd timer (`ram-remote-autodeploy`, running `~/auto-deploy.sh`,
+  systemd timer (`ram-connect-autodeploy`, running `~/auto-deploy.sh`,
   neither in this repo) pulls main every minute and runs compose. So a
   merge to main is a deploy, and anything that changes how compose
   starts must work when run by that script alone.
