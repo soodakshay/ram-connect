@@ -80,31 +80,16 @@ func (a truckAPI) lastTrip(writer http.ResponseWriter, request *http.Request) {
 	writeJSON(writer, http.StatusOK, trip)
 }
 
-// trips answers a page of trips. ?from=N starts at trip number N; without
-// it the page starts at the last trip.
-func (a truckAPI) trips(writer http.ResponseWriter, request *http.Request) {
-	from, valid := tripNumberFrom(request.URL.Query().Get("from"))
+// savedTrips answers a page of saved trips, never asking Ram about trips:
+// the server's trip sync fills them in slowly. ?before=N gives the trips
+// numbered below N; without it, the newest.
+func (a truckAPI) savedTrips(writer http.ResponseWriter, request *http.Request) {
+	before, valid := tripNumberFrom(request.URL.Query().Get("before"))
 	if !valid {
 		writeError(writer, http.StatusBadRequest, "bad_trip_number")
 		return
 	}
-	page, err := a.ramTruck.Trips(request.Context(), from)
-	if err != nil {
-		writeRamError(writer, a.logger, err)
-		return
-	}
-	if page.Missing > 0 {
-		a.logger.Warn("Ram held back some trips; the app asks again next time",
-			"missing", page.Missing, "error", page.MissingBecause)
-	}
-	page.Trips = withoutRoutes(page.Trips)
-	writeJSON(writer, http.StatusOK, page)
-}
-
-// savedTrips answers the newest saved trips without asking Ram about trips,
-// for the trips screen to show while it asks.
-func (a truckAPI) savedTrips(writer http.ResponseWriter, request *http.Request) {
-	page, err := a.ramTruck.SavedTrips(request.Context())
+	page, err := a.ramTruck.SavedTrips(request.Context(), before)
 	if err != nil {
 		writeRamError(writer, a.logger, err)
 		return
@@ -155,7 +140,7 @@ func (a truckAPI) tripMap(writer http.ResponseWriter, request *http.Request) {
 	_, _ = writer.Write(picture)
 }
 
-// tripNumberFrom reads ?from=, where nothing means 0, the last trip.
+// tripNumberFrom reads a trip number, where nothing means 0.
 func tripNumberFrom(text string) (int, bool) {
 	if text == "" {
 		return 0, true

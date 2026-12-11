@@ -106,12 +106,9 @@ type fakeTruck struct {
 	lastTrip      uconnect.Trip
 	lastTripError error
 
-	tripPage   truck.TripPage
-	tripsError error
-	tripsFrom  []int
-
 	savedTripPage   truck.TripPage
 	savedTripsError error
+	savedTripsBelow []int
 
 	tripMap       []byte
 	tripMapError  error
@@ -175,13 +172,9 @@ func (f *fakeTruck) TripMap(_ context.Context, tripNumber int, size truck.TripMa
 	return f.tripMap, f.tripMapError
 }
 
-func (f *fakeTruck) SavedTrips(context.Context) (truck.TripPage, error) {
+func (f *fakeTruck) SavedTrips(_ context.Context, below int) (truck.TripPage, error) {
+	f.savedTripsBelow = append(f.savedTripsBelow, below)
 	return f.savedTripPage, f.savedTripsError
-}
-
-func (f *fakeTruck) Trips(_ context.Context, from int) (truck.TripPage, error) {
-	f.tripsFrom = append(f.tripsFrom, from)
-	return f.tripPage, f.tripsError
 }
 
 func (f *fakeTruck) LastTrip(context.Context) (uconnect.Trip, error) {
@@ -543,7 +536,6 @@ var _ = Describe("Server", func() {
 			Entry("getting the truck's picture", http.MethodGet, "/api/truck/image", "", ""),
 			Entry("getting the map", http.MethodGet, "/api/truck/map", "", ""),
 			Entry("reading the last trip", http.MethodGet, "/api/truck/trips/last", "", ""),
-			Entry("listing trips", http.MethodGet, "/api/truck/trips", "", ""),
 			Entry("listing saved trips", http.MethodGet, "/api/truck/trips/saved", "", ""),
 			Entry("getting a trip's map", http.MethodGet, "/api/truck/trips/199/map", "", ""),
 			Entry("sending a command", http.MethodPost, "/api/truck/commands", "application/json", `{"action": "unlock"}`),
@@ -718,14 +710,6 @@ var _ = Describe("Server", func() {
 			Expect(recorder.Body.String()).To(MatchJSON(wantedJSON))
 		})
 
-		It("sends a page of trips with places but no routes", func() {
-			ramTruck.tripPage = truck.TripPage{Trips: []uconnect.Trip{placedTrip}}
-
-			recorder := send(http.MethodGet, "/api/truck/trips", "", "")
-
-			Expect(recorder.Body.String()).To(MatchJSON(`{"trips": [` + wantedJSON + `]}`))
-		})
-
 		It("sends saved trips with places but no routes", func() {
 			ramTruck.savedTripPage = truck.TripPage{Trips: []uconnect.Trip{placedTrip}}
 
@@ -777,72 +761,36 @@ var _ = Describe("Server", func() {
 
 	Describe("listing trips", func() {
 		BeforeEach(func() {
-			ramTruck.tripPage = truck.TripPage{
-				Trips: []uconnect.Trip{{
-					ID:        "42",
-					StartedAt: time.Date(2026, 1, 15, 10, 0, 0, 0, time.UTC),
-					EndedAt:   time.Date(2026, 1, 15, 10, 8, 0, 0, time.UTC),
-					Distance:  &uconnect.Measurement{Value: 5.5, Unit: "km"},
-				}},
-				Next: 32,
+			ramTruck.savedTripPage = truck.TripPage{
+				Trips: []uconnect.Trip{{ID: "199"}}, Next: 198,
+				Sync: &truck.TripSyncProgress{Running: true, Waiting: 2},
 			}
 		})
 
-		It("starts at the last trip and says where the next page starts", func() {
-			recorder := send(http.MethodGet, "/api/truck/trips", "", "")
+		It("gives the newest saved trips, how the sync is going and where the next page starts", func() {
+			recorder := send(http.MethodGet, "/api/truck/trips/saved", "", "")
 
 			Expect(recorder.Code).To(Equal(http.StatusOK))
-			Expect(recorder.Body.String()).To(MatchJSON(`{"trips": [{"id": "42",
-				"startedAt": "2026-01-15T10:00:00Z", "endedAt": "2026-01-15T10:08:00Z",
-				"distance": {"value": 5.5, "unit": "km"}}], "next": 32}`))
-			Expect(ramTruck.tripsFrom).To(Equal([]int{0}))
+			Expect(recorder.Body.String()).To(MatchJSON(`{"trips": [{"id": "199",
+				"startedAt": "0001-01-01T00:00:00Z", "endedAt": "0001-01-01T00:00:00Z"}], "next": 198,
+				"sync": {"running": true, "reachedOldest": false, "waiting": 2}}`))
+			Expect(ramTruck.savedTripsBelow).To(Equal([]int{0}))
 		})
 
-		It("says where the page starts and whether it asked Ram", func() {
-			ramTruck.tripPage.From = 42
-			ramTruck.tripPage.AskedRam = true
-
-			recorder := send(http.MethodGet, "/api/truck/trips", "", "")
-
-			Expect(recorder.Body.String()).To(ContainSubstring(`"from":42`))
-			Expect(recorder.Body.String()).To(ContainSubstring(`"askedRam":true`))
-		})
-
-		It("says how many trips Ram held back, and logs why", func() {
-			ramTruck.tripPage.Missing = 2
-			ramTruck.tripPage.MissingBecause = errors.New("reading a trip: HTTP 429")
-
-			recorder := send(http.MethodGet, "/api/truck/trips", "", "")
+		It("gives the page below the number it's given", func() {
+			recorder := send(http.MethodGet, "/api/truck/trips/saved?before=190", "", "")
 
 			Expect(recorder.Code).To(Equal(http.StatusOK))
-			Expect(recorder.Body.String()).To(ContainSubstring(`"missing":2`))
-			Expect(recorder.Body.String()).NotTo(ContainSubstring("429"))
-			Expect(logs.String()).To(ContainSubstring("Ram held back some trips"))
-			Expect(logs.String()).To(ContainSubstring("HTTP 429"))
-		})
-
-		It("starts at the trip number it's given", func() {
-			recorder := send(http.MethodGet, "/api/truck/trips?from=190", "", "")
-
-			Expect(recorder.Code).To(Equal(http.StatusOK))
-			Expect(ramTruck.tripsFrom).To(Equal([]int{190}))
-		})
-
-		It("leaves out next on the last page", func() {
-			ramTruck.tripPage = truck.TripPage{Trips: []uconnect.Trip{}}
-
-			recorder := send(http.MethodGet, "/api/truck/trips", "", "")
-
-			Expect(recorder.Body.String()).To(MatchJSON(`{"trips": []}`))
+			Expect(ramTruck.savedTripsBelow).To(Equal([]int{190}))
 		})
 
 		DescribeTable("turns down a trip number that isn't one",
-			func(from string) {
-				recorder := send(http.MethodGet, "/api/truck/trips?from="+from, "", "")
+			func(before string) {
+				recorder := send(http.MethodGet, "/api/truck/trips/saved?before="+before, "", "")
 
 				Expect(recorder.Code).To(Equal(http.StatusBadRequest))
 				Expect(errorCode(recorder)).To(Equal("bad_trip_number"))
-				Expect(ramTruck.tripsFrom).To(BeEmpty())
+				Expect(ramTruck.savedTripsBelow).To(BeEmpty())
 			},
 			Entry("letters", "abc"),
 			Entry("zero", "0"),
@@ -850,17 +798,6 @@ var _ = Describe("Server", func() {
 			Entry("too big", "9007199254740992"),
 			Entry("a path", "..%2F"),
 		)
-
-		It("gives the saved trips without waiting for Ram", func() {
-			ramTruck.savedTripPage = truck.TripPage{Trips: []uconnect.Trip{{ID: "199"}}, Next: 198}
-
-			recorder := send(http.MethodGet, "/api/truck/trips/saved", "", "")
-
-			Expect(recorder.Code).To(Equal(http.StatusOK))
-			Expect(recorder.Body.String()).To(MatchJSON(`{"trips": [{"id": "199",
-				"startedAt": "0001-01-01T00:00:00Z", "endedAt": "0001-01-01T00:00:00Z"}], "next": 198}`))
-			Expect(ramTruck.tripsFrom).To(BeEmpty())
-		})
 
 		It("answers 503 storage_unavailable when the database lets it down", func() {
 			ramTruck.savedTripsError = fmt.Errorf("reading the saved trips: %w", store.ErrUnavailable)
@@ -877,15 +814,6 @@ var _ = Describe("Server", func() {
 			recorder := send(http.MethodGet, "/api/truck/trips/saved", "", "")
 
 			Expect(recorder.Code).To(Equal(http.StatusUnauthorized))
-		})
-
-		It("answers like the session does when Ram says no", func() {
-			ramTruck.tripsError = uconnect.ErrSessionExpired
-
-			recorder := send(http.MethodGet, "/api/truck/trips", "", "")
-
-			Expect(recorder.Code).To(Equal(http.StatusUnauthorized))
-			Expect(errorCode(recorder)).To(Equal("session_expired"))
 		})
 	})
 

@@ -116,10 +116,12 @@ func (p *Postgres) SavedTrip(ctx context.Context, vin string, number int) (uconn
 	return trip, opened, nil
 }
 
-// NewestSavedTrips returns up to count saved trips, newest first, leaving
-// out any that won't open.
-func (p *Postgres) NewestSavedTrips(ctx context.Context, vin string, count int) ([]uconnect.Trip, error) {
-	rows, err := p.pool.Query(ctx, `SELECT sealed FROM trips WHERE vin = $1 ORDER BY number DESC LIMIT $2`, vin, count)
+// SavedTripsBelow returns up to count saved trips numbered below below (or
+// the newest, when below is 0), newest first, leaving out any that won't
+// open.
+func (p *Postgres) SavedTripsBelow(ctx context.Context, vin string, below, count int) ([]uconnect.Trip, error) {
+	rows, err := p.pool.Query(ctx, `SELECT sealed FROM trips WHERE vin = $1 AND ($2 = 0 OR number < $2)
+		ORDER BY number DESC LIMIT $3`, vin, below, count)
 	if err != nil {
 		return nil, databaseTrouble("reading the saved trips", err)
 	}
@@ -134,6 +136,19 @@ func (p *Postgres) NewestSavedTrips(ctx context.Context, vin string, count int) 
 		}
 	}
 	return trips, nil
+}
+
+// SavedTripNumbers returns the numbers of the saved trips, highest first,
+// without opening them.
+func (p *Postgres) SavedTripNumbers(ctx context.Context, vin string) ([]int, error) {
+	// pgx hands a failed query's error to the rows as well, so it's checked
+	// once, after collecting them.
+	rows, _ := p.pool.Query(ctx, `SELECT number FROM trips WHERE vin = $1 ORDER BY number DESC`, vin)
+	numbers, err := pgx.CollectRows(rows, pgx.RowTo[int])
+	if err != nil {
+		return nil, databaseTrouble("reading the saved trip numbers", err)
+	}
+	return numbers, nil
 }
 
 func (p *Postgres) openTrip(sealed []byte) (uconnect.Trip, bool) {

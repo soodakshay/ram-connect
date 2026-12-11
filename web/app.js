@@ -106,17 +106,6 @@ const messages = {
   no_service_record: 'That service was already taken off.',
 };
 
-// The codes that mean Ram itself let us down, so trying again later can
-// work; and how to say so in a few words.
-const ramTroubleWhy = {
-  ram_unavailable: "Ram isn't answering",
-  ram_busy: 'Ram is getting too many requests',
-  ram_trouble: "Ram's servers are having a bad moment",
-  ram_slow: 'Ram took too long to answer',
-  ram_unreachable: "The server can't reach Ram",
-  ram_refused: 'Ram turned the request down',
-};
-
 // A request the app or the phone dropped itself (leaving a screen, going
 // to the background) isn't something to tell anyone about.
 const quietErrors = new Set(['aborted']);
@@ -635,31 +624,20 @@ function renderLastTrip(trip) {
 let mapPlace = '';
 let mapVersion = 0;
 
-// All trips. The screen fills itself in: it shows the trips saved on the
-// server, then walks back through Ram's trips a page (ten trip numbers) at
-// a time until it reaches the first one. Pages that had to ask Ram are
-// followed by a pause, so Ram isn't rushed; pages Ram held trips back from
-// are asked for again, waiting longer each time.
-const tripPagePause = 2500;
-const tripRetryPauses = [5000, 10000, 20000, 40000];
+// All trips. The server pulls trips from Ram slowly in the background (its
+// trip sync), since Ram turns quick reads away, so this screen only reads
+// trips already saved: the newest page, then each older one. While the
+// sync is still bringing trips in, the screen checks back now and then.
+const tripSyncCheckWhileRunning = 20000;
+const tripSyncCheckBetweenRounds = 60000;
 
 let tripsByID = new Map();
-// Page start → how many trips Ram held back from it, and how many times
-// it has been asked for again.
-let heldBackByPage = new Map();
-let tripRetries = new Map();
-// Pages asked for already, and the ones waiting their turn: { from, at }.
-let askedTripPages = new Set();
-let tripQueue = [];
-let tripTimer = 0;
-let askingForTrips = false;
-// Whether the last page failed, and whether a popup already said Ram is
-// letting the list down on this visit.
-let tripsTrouble = false;
-let toldAboutTripTrouble = false;
-let checkedRamForNewTrips = false;
+let tripSync = null;
+let loadingTrips = false;
 let reachedFirstTrip = false;
-// Bumped whenever the screen closes, so answers to an earlier walk are
+let tripsTrouble = false;
+let tripTimer = 0;
+// Bumped whenever the screen closes, so answers to an earlier read are
 // dropped.
 let tripWalk = 0;
 // The tile made for each trip. The list is redrawn as pages arrive; the
@@ -677,7 +655,6 @@ function showTrips() {
   scrollTo(0, 0);
   forgetTrips();
   loadSavedTrips();
-  queueTripPage(0, 0);
 }
 
 function backToHome() {
@@ -690,157 +667,78 @@ function forgetTrips() {
   tripWalk += 1;
   clearTimeout(tripTimer);
   tripTimer = 0;
-  tripQueue = [];
-  askingForTrips = false;
-  checkedRamForNewTrips = false;
+  loadingTrips = false;
   reachedFirstTrip = false;
-  tripsByID = new Map();
-  heldBackByPage = new Map();
-  tripRetries = new Map();
-  askedTripPages = new Set();
-  tripTilesByID = new Map();
   tripsTrouble = false;
-  toldAboutTripTrouble = false;
+  tripSync = null;
+  tripsByID = new Map();
+  tripTilesByID = new Map();
   byId('trip-list').replaceChildren();
   renderTripsStatus();
 }
 
+// loadSavedTrips reads every saved page, newest first, and then checks
+// back while the sync is still at work. Reading the newest page also asks
+// the server's sync to look for new trips.
 async function loadSavedTrips() {
   const walk = tripWalk;
-  const result = await api('GET', '/api/truck/trips/saved');
-  if (walk !== tripWalk || !result.ok) return;
-  keepTrips(result.data.trips);
+  clearTimeout(tripTimer);
+  loadingTrips = true;
+  renderTripsStatus();
+  let below = 0;
+  do {
+    const result = await api('GET', below ? '/api/truck/trips/saved?before=' + below : '/api/truck/trips/saved');
+    if (walk !== tripWalk) return;
+    if (!result.ok) {
+      tripsFailed(result);
+      return;
+    }
+    if (!below) tripSync = result.data.sync || null;
+    keepTrips(result.data.trips || []);
+    renderTrips();
+    below = result.data.next || 0;
+  } while (below);
+  loadingTrips = false;
+  reachedFirstTrip = true;
   renderTrips();
+  checkBackWhileSyncing();
 }
 
 function keepTrips(trips) {
   for (const trip of trips) tripsByID.set(trip.id, trip);
 }
 
-// queueTripPage lines a page up to be asked for after the delay. Page 0 is
-// the one starting at the last trip.
-function queueTripPage(from, delay) {
-  if (tripQueue.some((job) => job.from === from)) return;
-  tripQueue.push({ from, at: Date.now() + delay });
-  runTripQueue();
+function checkBackWhileSyncing() {
+  if (!tripSync || (!tripSync.running && tripSync.reachedOldest)) return;
+  const wait = tripSync.running ? tripSyncCheckWhileRunning : tripSyncCheckBetweenRounds;
+  tripTimer = setTimeout(loadSavedTrips, wait);
 }
 
-// Older pages are asked for once each; asking again is retryTripPage's job.
-function queueOlderTripPage(from, delay) {
-  if (askedTripPages.has(from)) return;
-  queueTripPage(from, delay);
-}
-
-function retryTripPage(from) {
-  const tries = tripRetries.get(from) || 0;
-  if (tries >= tripRetryPauses.length) return false;
-  tripRetries.set(from, tries + 1);
-  queueTripPage(from, tripRetryPauses[tries]);
-  return true;
-}
-
-// runTripQueue asks for the page whose turn has come, one at a time, or
-// waits for the next one's turn.
-function runTripQueue() {
-  clearTimeout(tripTimer);
-  tripTimer = 0;
-  if (askingForTrips || tripQueue.length === 0) return;
-  tripQueue.sort((first, second) => first.at - second.at);
-  const wait = tripQueue[0].at - Date.now();
-  if (wait > 0) {
-    tripTimer = setTimeout(runTripQueue, wait);
-    return;
-  }
-  loadTripPage(tripQueue.shift().from);
-}
-
-async function loadTripPage(from) {
-  const walk = tripWalk;
-  askingForTrips = true;
+// A page the phone dropped is simply read again later; other trouble gets
+// a popup, and the trips on screen stay. A 401 has already gone to the
+// login page.
+function tripsFailed(result) {
+  loadingTrips = false;
   renderTripsStatus();
-
-  const result = await api('GET', from ? '/api/truck/trips?from=' + from : '/api/truck/trips');
-
-  if (walk !== tripWalk) return;
-  askingForTrips = false;
-  if (result.ok) {
-    takeTripPage(from, result.data);
-  } else if (result.status !== 401) {
-    tripPageFailed(from, result.error, result.ramStatus);
-  }
-  renderTrips();
-  runTripQueue();
-}
-
-function takeTripPage(asked, page) {
-  const from = page.from || asked;
-  askedTripPages.add(asked);
-  askedTripPages.add(from);
-  checkedRamForNewTrips = true;
-  keepTrips(page.trips);
-  tripsTrouble = false;
-
-  if (page.missing) {
-    heldBackByPage.set(from, page.missing);
-    retryTripPage(from);
-  } else {
-    heldBackByPage.delete(from);
-  }
-  if (page.next) {
-    queueOlderTripPage(page.next, page.askedRam ? tripPagePause : 0);
-  } else {
-    reachedFirstTrip = true;
-  }
-}
-
-// When Ram lets a page down, the page is asked for again later and the
-// trips on screen stay. A popup says so once per visit, and again if Ram
-// stops answering for good. Other trouble, like the database, gets its own
-// popup. A page the phone dropped is simply asked for again.
-function tripPageFailed(from, errorCode, ramStatus) {
-  if (quietErrors.has(errorCode)) {
-    retryTripPage(from);
+  if (result.status === 401) return;
+  if (quietErrors.has(result.error)) {
+    tripTimer = setTimeout(loadSavedTrips, tripSyncCheckWhileRunning);
     return;
   }
   tripsTrouble = true;
-  if (!ramTroubleWhy[errorCode]) {
-    showProblem(errorCode, { title: "Couldn't get your trips", ramStatus });
-    return;
-  }
-  const detail = ramAnswerText(ramStatus);
-  if (!retryTripPage(from)) {
-    const missing = tripsByID.size === 0 ? 'no trips came through' : 'some trips may be missing';
-    showToast('Ram stopped answering, so ' + missing + '. Open All trips again later.',
-      { tone: 'problem', title: "Couldn't get every trip", detail });
-  } else if (!toldAboutTripTrouble) {
-    toldAboutTripTrouble = true;
-    showToast(ramTroubleWhy[errorCode] + '. Trying again in a few seconds.',
-      { tone: 'problem', title: "Ram didn't send your trips", detail });
-  }
-}
-
-function heldBackCount() {
-  let count = 0;
-  for (const missing of heldBackByPage.values()) count += missing;
-  return count;
+  showProblem(result.error, { title: "Couldn't get your trips", ramStatus: result.ramStatus });
 }
 
 function renderTripsStatus() {
   const nothingYet = tripsByID.size === 0;
-  const walking = askingForTrips || tripQueue.length > 0;
-  const heldBack = heldBackCount();
-  const retrying = tripQueue.some((job) => heldBackByPage.has(job.from));
+  const syncing = Boolean(tripSync && tripSync.running);
 
   const status = byId('trips-status');
-  if (nothingYet && walking) {
+  if (nothingYet && loadingTrips) {
     status.textContent = 'Getting your trips…';
-  } else if (!checkedRamForNewTrips && walking) {
-    status.textContent = 'Checking Ram for new trips…';
-  } else if (heldBack > 0 && retrying) {
-    status.textContent = 'Ram held back ' + tripsText(heldBack) + '. Asking again in a few seconds…';
-  } else if (heldBack > 0) {
-    status.textContent = 'Ram is still holding back ' + tripsText(heldBack) + '. Open All trips again later.';
-  } else if (nothingYet && !walking && !tripsTrouble) {
+  } else if (nothingYet && syncing) {
+    status.textContent = "Pulling your trips from Ram, slowly so it doesn't turn the app away. They'll show up here.";
+  } else if (nothingYet && !tripsTrouble) {
     status.textContent = 'No trips yet. They show up here after a drive.';
   } else {
     status.textContent = '';
@@ -848,14 +746,17 @@ function renderTripsStatus() {
   status.hidden = !status.textContent;
 
   const more = byId('trips-more');
-  if (!nothingYet && walking && !reachedFirstTrip) {
-    more.textContent = 'Getting older trips…';
-  } else if (!nothingYet && reachedFirstTrip && !walking) {
-    more.textContent = "That's every trip Ram has.";
-  } else {
-    more.textContent = '';
-  }
+  more.textContent = nothingYet ? '' : tripsMoreText(syncing);
   more.hidden = !more.textContent;
+}
+
+// tripsMoreText is the line under the list: how the sync is getting on.
+function tripsMoreText(syncing) {
+  if (!reachedFirstTrip) return '';
+  const waiting = tripSync && tripSync.waiting ? ' Ram is still holding back ' + tripsText(tripSync.waiting) + '; the app keeps asking.' : '';
+  if (syncing) return 'Pulling more trips from Ram in the background…' + waiting;
+  if (tripSync && !tripSync.reachedOldest) return 'Older trips come in from Ram a few at a time, every 15 minutes.' + waiting;
+  return "That's every trip Ram has." + waiting;
 }
 
 function tripsText(count) {
@@ -865,7 +766,8 @@ function tripsText(count) {
 // renderTrips groups the trips by the day they started on.
 function renderTrips() {
   const days = [];
-  const trips = [...tripsByID.values()].sort((first, second) => Number(second.id) - Number(first.id));
+  // By when they started: Ram's trip numbers sometimes jump.
+  const trips = [...tripsByID.values()].sort((first, second) => Date.parse(second.startedAt) - Date.parse(first.startedAt));
   for (const trip of trips) {
     const startedAt = new Date(trip.startedAt);
     const day = dayText(startedAt);

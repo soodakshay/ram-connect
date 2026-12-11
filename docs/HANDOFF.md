@@ -1102,6 +1102,20 @@ the pins and the image together if the development machine moves to a newer Go.
   `/api/truck/battery` takes `?days=` and `?zone=`; see AGENTS.md for
   how each insight is worked out. Still nothing asks Ram for more.
 
+- Dec 11, 2026: trips are pulled slowly by the server.
+  All trips walked Ram's trip numbers itself (two at a time, quick
+  retries, pages 2.5 s apart), and Ram answered HTTP 502 for most of
+  them: only 4 trips were ever saved, and nothing older than 229. Now
+  the server's trip sync (`internal/truck/trip_sync.go`) asks one trip
+  at a time, 5 s apart, slowing down after refusals, a round every 15
+  minutes or when All trips opens, at most 60 calls a round. The screen
+  reads only saved trips (`/api/truck/trips/saved?before=`), sorts them
+  by start time (the odd 4490001229 no longer sits on top), and says how
+  the sync is getting on. The old `GET /api/truck/trips?from=` is gone.
+  Next: read the sync's log after a few rounds (`trip=N rounds=K`) to
+  see whether the 502s are a rate limit (they clear when asked slowly) or
+  numbers with no trip (they're refused every round).
+
 ## Next steps
 
 Feature queue (the owner, Dec 8): one at a time, each its own agent, starting

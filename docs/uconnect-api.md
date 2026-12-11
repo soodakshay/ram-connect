@@ -189,8 +189,15 @@ trips ... error=...` with Ram's answer when some are still missing. That
 log line will say which status Ram sends.
 
 It did (under `make up`): `reading a trip: HTTP 502`, now and then,
-for single trips. So Ram's trip report has flaky moments rather than a
-rate limit; asking again later works, which the app now does by itself.
+for single trips. On Dec 11 it was worse: two at a time with a quick
+retry left 7 of 10 trips on a page with HTTP 502, and the same numbers
+(233, 231, 230) kept failing across sessions. That's either a rate limit
+behind a gateway that answers 502, or Ram's way of saying a number has
+no trip. So trips now come only from a slow server-side sync (one call
+every 5 s or slower; see AGENTS.md), and its log says per trip number
+how many rounds Ram refused it, which tells the two apart. Ram also
+answered a last trip numbered 4490001229 on Dec 10, far past the 234
+before it, so the numbers aren't strictly one per drive.
 
 How `internal/uconnect` calls the API (port of py-uconnect 1.0.5):
 - Every request carries the web-portal headers (`x-api-key`,
