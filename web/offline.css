@@ -1,4 +1,4 @@
-/* Offline: the banner over home while ram-remote can't be reached, and
+/* Offline: the banner over home while ram-connect can't be reached, and
    the commands it holds back (offline.js). A heads-up, so amber. */
 .offline-banner {
   order: 2;

@@ -7,7 +7,7 @@ set -euo pipefail
 
 KEY="$TF_DIR/.ssh/id_ed25519"
 REMOTE_KEY="/tmp/ram-connect-tailscale-key"
-KEY_FILE="$HOME/.config/ram-remote/tailscale-auth-key"
+KEY_FILE="$HOME/.config/ram-connect/tailscale-auth-key"
 
 if [ ! -s "$KEY_FILE" ]; then
   echo "No Tailscale auth key at $KEY_FILE." >&2

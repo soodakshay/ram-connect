@@ -3,5 +3,5 @@
 services:
   postgres:
     restart: always
-  ram-remote:
+  ram-connect:
     restart: always

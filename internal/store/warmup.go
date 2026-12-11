@@ -6,7 +6,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/warmup/schedule"
 )
 
 // WarmupSchedule reads the warm-up plan and what the scheduler remembers

@@ -13,10 +13,10 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/streetmap"
+	"ram-connect/internal/streetmap"
 )
 
-const fakeUserAgent = "ram-remote-test/1.0"
+const fakeUserAgent = "ram-connect-test/1.0"
 
 // At zoom 17 the world is 131072 tiles across, and 0°, 0° sits on the
 // corner of tiles 65535 and 65536.

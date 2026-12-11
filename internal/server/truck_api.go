@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
 )
 
 // A command body is one short action name.

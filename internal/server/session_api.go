@@ -9,10 +9,10 @@ import (
 	"regexp"
 	"strings"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/streetmap"
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/store"
+	"ram-connect/internal/streetmap"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
 )
 
 // A sign-in body is two short strings; anything bigger isn't one.

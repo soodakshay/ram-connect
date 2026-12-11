@@ -261,12 +261,12 @@ var _ = Describe("New", func() {
 		Expect(library.Config.RPID).To(Equal("example.test"))
 		Expect(library.Config.RPOrigins).To(Equal([]string{"https://example.test"}))
 		Expect(service.Origin()).To(Equal("https://example.test"))
-		Expect(library.Config.RPDisplayName).To(Equal("ram-remote"))
+		Expect(library.Config.RPDisplayName).To(Equal("ram-connect"))
 
 		creation, err := service.BeginRegistration(context.Background(), firstDevice)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(creation.Response.RelyingParty.ID).To(Equal("example.test"))
-		Expect(creation.Response.RelyingParty.Name).To(Equal("ram-remote"))
+		Expect(creation.Response.RelyingParty.Name).To(Equal("ram-connect"))
 		Expect(creation.Response.User.ID).To(Equal(protocol.URLEncodedBase64(firstDevice)))
 		Expect(creation.Response.AuthenticatorSelection.AuthenticatorAttachment).To(Equal(protocol.Platform))
 		Expect(creation.Response.AuthenticatorSelection.UserVerification).To(Equal(protocol.VerificationRequired))
@@ -792,15 +792,15 @@ var _ = Describe("expired ceremonies", func() {
 })
 
 var _ = Describe("the passkey user", func() {
-	It("presents the device as ram-remote to the library", func() {
+	It("presents the device as ram-connect to the library", func() {
 		user := passkeyUser{
 			id:          firstDevice,
 			credentials: []webauthn.Credential{fakeCredential(fakeCredentialID, 1)},
 		}
 
 		Expect(user.WebAuthnID()).To(Equal(firstDevice))
-		Expect(user.WebAuthnName()).To(Equal("ram-remote"))
-		Expect(user.WebAuthnDisplayName()).To(Equal("ram-remote"))
+		Expect(user.WebAuthnName()).To(Equal("ram-connect"))
+		Expect(user.WebAuthnDisplayName()).To(Equal("ram-connect"))
 		Expect(user.WebAuthnCredentials()).To(HaveLen(1))
 	})
 })

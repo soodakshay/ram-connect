@@ -34,7 +34,7 @@ type ServiceRecord struct {
 
 // serviceNotePurpose binds the note's sealing to service records, so a
 // note can't be opened as a trip, a trip tag or a session.
-var serviceNotePurpose = []byte("ram-remote service note v1")
+var serviceNotePurpose = []byte("ram-connect service note v1")
 
 // AddDefaultServiceItems adds each built-in item the truck doesn't have
 // yet. One the truck already has, even turned off, is left as it is.

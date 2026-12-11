@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Session is what ram-remote keeps after signing in. It's enough to mint
+// Session is what ram-connect keeps after signing in. It's enough to mint
 // fresh AWS credentials without the password.
 type Session struct {
 	UID        string

@@ -8,9 +8,9 @@ import (
 	"log/slog"
 	"net/http"
 
-	"ram-remote/internal/auth"
-	"ram-remote/internal/store"
-	"ram-remote/internal/truck"
+	"ram-connect/internal/auth"
+	"ram-connect/internal/store"
+	"ram-connect/internal/truck"
 )
 
 // A passkey credential is small JSON; anything bigger isn't one.

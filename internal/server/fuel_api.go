@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/truck"
+	"ram-connect/internal/store"
+	"ram-connect/internal/truck"
 )
 
 // A fill-up or the fuel settings are a few numbers; anything much bigger

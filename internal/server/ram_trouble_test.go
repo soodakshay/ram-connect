@@ -16,9 +16,9 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/server"
-	"ram-remote/internal/store"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/server"
+	"ram-connect/internal/store"
+	"ram-connect/internal/uconnect"
 )
 
 // fakeTimeout is a network error that says it timed out, like the HTTP
@@ -41,7 +41,7 @@ var _ = Describe("Saying why Ram let the app down", func() {
 	BeforeEach(func() {
 		ramTruck = &fakeTruck{}
 		logs = &bytes.Buffer{}
-		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-remote</h1>")}}
+		webFiles := fstest.MapFS{"index.html": {Data: []byte("<h1>ram-connect</h1>")}}
 		devices = &fakeDeviceStore{Memory: store.NewMemory()}
 		handler = server.New(&fakeRamSession{}, ramTruck, devices, nil, webFiles, slog.New(slog.NewTextHandler(logs, nil)))
 

@@ -1,6 +1,6 @@
 package truck
 
-import "ram-remote/internal/uconnect"
+import "ram-connect/internal/uconnect"
 
 // Action is something the app can ask the truck to do.
 type Action string

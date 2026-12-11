@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/store"
+	"ram-connect/internal/uconnect"
 )
 
 // FuelStore keeps the fuel readings from the truck's reports, the fill-ups

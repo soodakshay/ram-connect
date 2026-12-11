@@ -25,7 +25,7 @@ func databaseTrouble(doing string, err error) error {
 	return fmt.Errorf("%s: %w: %w", doing, ErrUnavailable, err)
 }
 
-// Postgres keeps ram-remote's state in a Postgres database.
+// Postgres keeps ram-connect's state in a Postgres database.
 type Postgres struct {
 	pool   *pgxpool.Pool
 	sealer sealer
@@ -63,7 +63,12 @@ func OpenPostgres(ctx context.Context, databaseURL string, sealingKey []byte) (*
 		pool.Close()
 		return nil, err
 	}
-	return &Postgres{pool: pool, sealer: sessionSealer}, nil
+	postgres := &Postgres{pool: pool, sealer: sessionSealer}
+	if err := postgres.resealRenamedPurposes(ctx); err != nil {
+		pool.Close()
+		return nil, err
+	}
+	return postgres, nil
 }
 
 // Close lets go of the database connections.

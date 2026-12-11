@@ -31,7 +31,7 @@ var (
 )
 
 const (
-	relyingPartyName = "ram-remote"
+	relyingPartyName = "ram-connect"
 	newPasskeyName   = "This device"
 
 	ceremonyLifetime      = 5 * time.Minute

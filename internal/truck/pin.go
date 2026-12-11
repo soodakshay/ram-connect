@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 // ErrPINAttempts means Ram turned down too many PINs lately, so no more

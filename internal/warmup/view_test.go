@@ -10,8 +10,8 @@ import (
 	. "github.com/onsi/gomega"
 	"github.com/onsi/gomega/gbytes"
 
-	"ram-remote/internal/warmup"
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/warmup"
+	"ram-connect/internal/warmup/schedule"
 )
 
 var _ = Describe("What the app sees of the warm-up", func() {

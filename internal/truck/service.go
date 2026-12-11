@@ -8,8 +8,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/store"
+	"ram-connect/internal/uconnect"
 )
 
 // ServiceStore keeps the service items the owner wants reminding of and when

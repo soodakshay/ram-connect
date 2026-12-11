@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"ram-remote/internal/truck"
+	"ram-connect/internal/truck"
 )
 
 // battery serves the battery's readings over the last ?days= (7, 30, 90 or

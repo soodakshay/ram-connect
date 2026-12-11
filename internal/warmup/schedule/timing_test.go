@@ -6,7 +6,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/warmup/schedule"
 )
 
 // Tuesday, December 8, 2026. the app's zone is on EST, five hours behind UTC, so

@@ -9,12 +9,12 @@ RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
 COPY web ./web
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ram-remote ./cmd/ram-remote
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ram-connect ./cmd/ram-connect
 
 # Run with no shell or package manager, as a user that isn't root. The
 # image carries the CA certificates for Ram's API and the map tiles.
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /out/ram-remote /ram-remote
+COPY --from=build /out/ram-connect /ram-connect
 USER nonroot:nonroot
 EXPOSE 8080
-ENTRYPOINT ["/ram-remote"]
+ENTRYPOINT ["/ram-connect"]

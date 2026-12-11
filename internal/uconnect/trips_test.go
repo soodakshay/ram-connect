@@ -11,7 +11,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 const lastTripPath = "/api/v2/accounts/fake-uid/vehicles/" + fakeVIN + "/tripreport/trips/last/"

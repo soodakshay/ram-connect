@@ -1,4 +1,4 @@
-# ram-remote
+# ram-connect
 
 A self-hosted web app for a Ram 1500 with Ram Connect. It talks to the same
 Stellantis cloud API as the official Ram app, so you can start the truck,
@@ -32,7 +32,7 @@ from a browser on your own network.
 ## How it works
 
 ```
-phone (PWA) --HTTPS--> Tailscale Serve --> ram-remote (Go) --HTTPS--> Stellantis cloud --> truck
+phone (PWA) --HTTPS--> Tailscale Serve --> ram-connect (Go) --HTTPS--> Stellantis cloud --> truck
                                              |
                                          Postgres (or in-memory)
 ```
@@ -41,10 +41,10 @@ The Go server serves the PWA and a small JSON API. Your Ram password is used
 once to sign in; only the session token is kept, sealed with AES-256-GCM. A
 device cookie authorises the browser that signed in. Postgres keeps devices,
 the sealed session, trips, fuel and battery readings, service reminders,
-passkeys and settings. Without `RAM_REMOTE_DATABASE_URL`, everything is kept in
+passkeys and settings. Without `RAM_CONNECT_DATABASE_URL`, everything is kept in
 memory and lost on restart.
 
-Passkeys (Touch ID / Face ID) are off until `RAM_REMOTE_PUBLIC_URL` names the
+Passkeys (Touch ID / Face ID) are off until `RAM_CONNECT_PUBLIC_URL` names the
 HTTPS origin the browser uses, such as a Tailscale Serve address. The device
 cookie stays the API credential either way.
 
@@ -62,22 +62,22 @@ cookie stays the API credential either way.
 ## Quick start with Docker
 
 ```sh
-git clone https://github.com/soodakshay/ram-connect.git ram-remote
-cd ram-remote
+git clone https://github.com/soodakshay/ram-connect.git ram-connect
+cd ram-connect
 make up
 ```
 
-`make up` builds the app, starts Postgres and ram-remote, and writes
-`~/.config/ram-remote/compose.env` (mode 0600) with a random database password
+`make up` builds the app, starts Postgres and ram-connect, and writes
+`~/.config/ram-connect/compose.env` (mode 0600) with a random database password
 and sealing key. Open <http://localhost:8080>, sign in with your Ram account,
 and set your PIN. To use another host port:
 
 ```sh
-RAM_REMOTE_PORT=8081 make up
+RAM_CONNECT_PORT=8081 make up
 ```
 
 To use Touch ID / Face ID, put the HTTPS origin the browser will open in
-`~/.config/ram-remote/compose.env` as `RAM_REMOTE_PUBLIC_URL` (for example
+`~/.config/ram-connect/compose.env` as `RAM_CONNECT_PUBLIC_URL` (for example
 `https://ram-connect.example.ts.net`), then run `make reload`. An IP address
 or plain HTTP won't work, and the origin must match the address in the
 browser.
@@ -101,7 +101,7 @@ make db      # terminal 1: Postgres on 127.0.0.1:5433
 make run     # terminal 2: the app on 0.0.0.0:8080
 ```
 
-`make db` writes `~/.config/ram-remote/dev.env` (mode 0600) with the database
+`make db` writes `~/.config/ram-connect/dev.env` (mode 0600) with the database
 URL and a fresh sealing key. `make run` loads it. Without a database the app
 runs in memory.
 
@@ -117,16 +117,16 @@ Settings come from the environment:
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `RAM_REMOTE_LISTEN` | `0.0.0.0:8080` | Address the server listens on. |
-| `RAM_REMOTE_DATABASE_URL` | empty | Postgres to keep state in. Empty means in-memory. |
-| `RAM_REMOTE_SEALING_KEY` | empty | 32 random bytes in base64; required with a database. |
-| `RAM_REMOTE_MAP_TILE_URL` | OpenStreetMap | Tile server for street maps. |
-| `RAM_REMOTE_MAP_USER_AGENT` | app default | User-Agent sent to the tile server. |
-| `RAM_REMOTE_PUBLIC_URL` | empty | HTTPS origin for passkeys, e.g. `https://ram-connect.example.ts.net`. Empty turns passkeys off. |
-| `RAM_REMOTE_WARMUP_SENDS` | off | `on`/`true` lets the scheduled warm-up send, not just practise. |
-| `RAM_REMOTE_PORT` | `8080` | Host port used by the Docker Compose setup. |
+| `RAM_CONNECT_LISTEN` | `0.0.0.0:8080` | Address the server listens on. |
+| `RAM_CONNECT_DATABASE_URL` | empty | Postgres to keep state in. Empty means in-memory. |
+| `RAM_CONNECT_SEALING_KEY` | empty | 32 random bytes in base64; required with a database. |
+| `RAM_CONNECT_MAP_TILE_URL` | OpenStreetMap | Tile server for street maps. |
+| `RAM_CONNECT_MAP_USER_AGENT` | app default | User-Agent sent to the tile server. |
+| `RAM_CONNECT_PUBLIC_URL` | empty | HTTPS origin for passkeys, e.g. `https://ram-connect.example.ts.net`. Empty turns passkeys off. |
+| `RAM_CONNECT_WARMUP_SENDS` | off | `on`/`true` lets the scheduled warm-up send, not just practise. |
+| `RAM_CONNECT_PORT` | `8080` | Host port used by the Docker Compose setup. |
 
-`RAM_REMOTE_PUBLIC_URL` must be an HTTPS origin with a hostname; an IP
+`RAM_CONNECT_PUBLIC_URL` must be an HTTPS origin with a hostname; an IP
 address (including `127.0.0.1`) is refused. Only the lower-case origin is
 kept, with a port if one was given. The WebAuthn relying party ID is the
 host and the origin is `scheme://host`, so the browser must open the app at
@@ -149,7 +149,7 @@ enables passkeys.
 
 - The Ram password is used once and never stored or logged.
 - The Ram session and PIN are sealed with AES-256-GCM using
-  `RAM_REMOTE_SEALING_KEY`.
+  `RAM_CONNECT_SEALING_KEY`.
 - A browser is authorised by an HttpOnly device cookie handed out at sign-in.
 - Passkeys are bound to that device cookie's SHA-256 hash, and signing out
   deletes the device's passkeys. An approval token is 32 random bytes, lasts
@@ -177,7 +177,7 @@ advisory feature.
 
 | Path | What lives there |
 | --- | --- |
-| `cmd/ram-remote` | Entrypoint and wiring. |
+| `cmd/ram-connect` | Entrypoint and wiring. |
 | `cmd/devdb` | A local Postgres for development (`make db`). |
 | `internal/config` | Startup settings from the environment. |
 | `internal/uconnect` | Client for the Stellantis API: login, status, commands. |

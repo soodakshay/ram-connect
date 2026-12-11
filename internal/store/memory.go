@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 // Memory keeps the same things as Postgres, in memory only, so everything

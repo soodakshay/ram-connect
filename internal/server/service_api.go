@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"time"
 
-	"ram-remote/internal/truck"
+	"ram-connect/internal/truck"
 )
 
 // An item or a service is a name, a few numbers and a short note; anything

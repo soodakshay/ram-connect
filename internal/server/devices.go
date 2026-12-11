@@ -11,7 +11,12 @@ import (
 	"time"
 )
 
-const deviceCookieName = "ram_remote_device"
+const deviceCookieName = "ram_connect_device"
+
+// Before the rename to ram-connect (Dec 11) the cookie was called this. A
+// browser that still has it is let in on it once and handed the same token
+// under the new name, so its passkeys, which hash the token, still match.
+const oldDeviceCookieName = "ram_remote_device"
 
 // deviceHashKey carries the hash of the device cookie through a request
 // that the device list admitted, so passkeys can tell devices apart.
@@ -59,6 +64,7 @@ func (d deviceList) admit(writer http.ResponseWriter, request *http.Request) err
 // session. This browser's cookie goes either way.
 func (d deviceList) forgetAll(writer http.ResponseWriter, request *http.Request) error {
 	http.SetCookie(writer, deviceCookie("", -1, d.secure || requestIsHTTPS(request)))
+	http.SetCookie(writer, oldDeviceCookieGone(d.secure || requestIsHTTPS(request)))
 	if err := d.store.ForgetDevices(request.Context()); err != nil {
 		return fmt.Errorf("forgetting the devices: %w", err)
 	}
@@ -68,12 +74,36 @@ func (d deviceList) forgetAll(writer http.ResponseWriter, request *http.Request)
 // deviceTokenHash reads the cookie and hashes it the same way the store
 // keeps it and passkeys name a device.
 func deviceTokenHash(request *http.Request) ([]byte, bool) {
-	cookie, err := request.Cookie(deviceCookieName)
-	if err != nil {
+	token, found, _ := deviceToken(request)
+	if !found {
 		return nil, false
 	}
-	tokenHash := sha256.Sum256([]byte(cookie.Value))
+	tokenHash := sha256.Sum256([]byte(token))
 	return tokenHash[:], true
+}
+
+// deviceToken is the device cookie's token, from the old cookie name when
+// the new one isn't there yet.
+func deviceToken(request *http.Request) (token string, found, oldName bool) {
+	if cookie, err := request.Cookie(deviceCookieName); err == nil {
+		return cookie.Value, true, false
+	}
+	if cookie, err := request.Cookie(oldDeviceCookieName); err == nil {
+		return cookie.Value, true, true
+	}
+	return "", false, false
+}
+
+// renameOldCookie hands a browser still on the old cookie name the same
+// token under the new one, and lets the old one go.
+func (d deviceList) renameOldCookie(writer http.ResponseWriter, request *http.Request) {
+	token, _, oldName := deviceToken(request)
+	if !oldName {
+		return
+	}
+	secure := d.secure || requestIsHTTPS(request)
+	http.SetCookie(writer, deviceCookie(token, int(deviceCookieLifetime.Seconds()), secure))
+	http.SetCookie(writer, oldDeviceCookieGone(secure))
 }
 
 // require answers 401 signed_out to any browser that hasn't signed in here,
@@ -96,6 +126,7 @@ func (d deviceList) require(next http.HandlerFunc) http.Handler {
 			writeError(writer, http.StatusUnauthorized, "signed_out")
 			return
 		}
+		d.renameOldCookie(writer, request)
 		ctx := context.WithValue(request.Context(), deviceHashKey{}, tokenHash)
 		next(writer, request.WithContext(ctx))
 	})
@@ -131,4 +162,11 @@ func requestIsHTTPS(request *http.Request) bool {
 		return true
 	}
 	return strings.EqualFold(request.Header.Get("X-Forwarded-Proto"), "https")
+}
+
+// oldDeviceCookieGone clears the cookie from before the rename.
+func oldDeviceCookieGone(secure bool) *http.Cookie {
+	gone := deviceCookie("", -1, secure)
+	gone.Name = oldDeviceCookieName
+	return gone
 }

@@ -7,9 +7,9 @@ import (
 
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
+	"ram-connect/internal/warmup/schedule"
 )
 
 // fakeTruck is a truck that's cold, locked, off and charged unless a spec

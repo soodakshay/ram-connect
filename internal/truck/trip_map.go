@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"image"
 
-	"ram-remote/internal/streetmap"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/streetmap"
+	"ram-connect/internal/uconnect"
 )
 
 var (

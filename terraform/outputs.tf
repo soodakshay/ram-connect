@@ -14,5 +14,5 @@ output "app_on_host" {
 
 output "tailscale_key_file" {
   description = "Where the home server keeps the Tailscale auth key (mode 600)."
-  value       = "~/.config/ram-remote/tailscale-auth-key"
+  value       = "~/.config/ram-connect/tailscale-auth-key"
 }

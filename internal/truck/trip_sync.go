@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/uconnect"
 )
 
 // Ram's trip report turns reads away when they come quickly: ten at once

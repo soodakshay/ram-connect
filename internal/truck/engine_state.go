@@ -3,8 +3,8 @@ package truck
 import (
 	"time"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/uconnect"
+	"ram-connect/internal/store"
+	"ram-connect/internal/uconnect"
 )
 
 // Where the engine state shown came from. EngineTimedOut means the newest

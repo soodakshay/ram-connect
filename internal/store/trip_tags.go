@@ -21,7 +21,7 @@ func (tag TripTag) isEmpty() bool {
 
 // tripTagPurpose binds the note's sealing to trip tags, so a note can't be
 // opened as a trip or a session, or one of those as a note.
-var tripTagPurpose = []byte("ram-remote trip tag v1")
+var tripTagPurpose = []byte("ram-connect trip tag v1")
 
 // SaveTripTag keeps the tag on a trip, sealing its note. An empty tag
 // forgets it.

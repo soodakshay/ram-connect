@@ -83,7 +83,7 @@ const messages = {
   no_route: "Ram didn't keep the route for this drive.",
   no_image: "Ram doesn't have a picture of this truck.",
   map_unavailable: "The map couldn't be drawn: the street tiles didn't come through. Try again in a bit.",
-  network: "Can't reach ram-remote. Are you on the tailnet?",
+  network: "Can't reach ram-connect. Are you on the tailnet?",
   storage_unavailable: "The server's database isn't answering. Try again in a bit.",
   bad_request: "The app asked for something the server didn't understand. Reload the app and try again.",
   bad_battery_range: "The server can't show the battery over that stretch. Try another one.",

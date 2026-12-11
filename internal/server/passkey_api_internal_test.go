@@ -13,8 +13,8 @@ import (
 
 	"github.com/go-webauthn/webauthn/protocol"
 
-	"ram-remote/internal/auth"
-	"ram-remote/internal/truck"
+	"ram-connect/internal/auth"
+	"ram-connect/internal/truck"
 )
 
 // admittedPasskeyService is only there so the handlers get past their nil

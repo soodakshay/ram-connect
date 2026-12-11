@@ -5,8 +5,8 @@ import (
 	"errors"
 	"net/http"
 
-	"ram-remote/internal/store"
-	"ram-remote/internal/truck"
+	"ram-connect/internal/store"
+	"ram-connect/internal/truck"
 )
 
 // A plate is a few characters and its place five numbers; anything much

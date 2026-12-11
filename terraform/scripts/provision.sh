@@ -10,7 +10,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 KEY="$TF_DIR/.ssh/id_ed25519"
 REMOTE_DIR="/home/ubuntu/ram-connect"
-ENV_FILE="/home/ubuntu/.config/ram-remote/compose.env"
+ENV_FILE="/home/ubuntu/.config/ram-connect/compose.env"
 
 remote() {
   ssh -i "$KEY" -p "$SSH_PORT" \
@@ -67,13 +67,17 @@ rsync -a --delete \
   -e "ssh -i $KEY -p $SSH_PORT -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR" \
   "$APP_DIR/" "ubuntu@127.0.0.1:$REMOTE_DIR/"
 
+echo "Carrying over a setup from before the rename to ram-connect..."
+"$APP_DIR/deploy/move-from-ram-remote.sh"
+remote "DOCKER='sudo -n docker' '$REMOTE_DIR/deploy/move-from-ram-remote.sh'"
+
 echo "Writing the compose environment..."
-remote 'install -d -m 700 /home/ubuntu/.config/ram-remote
-if [ ! -s /home/ubuntu/.config/ram-remote/compose.env ]; then
+remote 'install -d -m 700 /home/ubuntu/.config/ram-connect
+if [ ! -s /home/ubuntu/.config/ram-connect/compose.env ]; then
   umask 077
-  printf "POSTGRES_PASSWORD=%s\nRAM_REMOTE_SEALING_KEY=%s\nRAM_REMOTE_PORT=8080\n" "$(openssl rand -hex 24)" "$(openssl rand -base64 32)" > /home/ubuntu/.config/ram-remote/compose.env
+  printf "POSTGRES_PASSWORD=%s\nRAM_CONNECT_SEALING_KEY=%s\nRAM_CONNECT_PORT=8080\n" "$(openssl rand -hex 24)" "$(openssl rand -base64 32)" > /home/ubuntu/.config/ram-connect/compose.env
 fi
-chmod 600 /home/ubuntu/.config/ram-remote/compose.env'
+chmod 600 /home/ubuntu/.config/ram-connect/compose.env'
 
 echo "Building and starting the app..."
 remote "cd '$REMOTE_DIR' && sudo -n docker compose -f deploy/compose.yaml -f terraform/compose.always.yaml --env-file '$ENV_FILE' up -d --build"
@@ -96,7 +100,7 @@ fi
 remote "cd '$REMOTE_DIR' && sudo -n docker compose -f deploy/compose.yaml -f terraform/compose.always.yaml --env-file '$ENV_FILE' ps"
 echo "App on a home server: http://127.0.0.1:$APP_PORT/"
 
-KEY_FILE="$HOME/.config/ram-remote/tailscale-auth-key"
+KEY_FILE="$HOME/.config/ram-connect/tailscale-auth-key"
 if [ -s "$KEY_FILE" ]; then
   "$SCRIPT_DIR/tailscale-up.sh"
 else

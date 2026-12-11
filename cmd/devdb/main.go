@@ -1,7 +1,7 @@
 // devdb runs a Postgres for development on 127.0.0.1:5433, from the same
 // binaries the store tests use, so no Postgres or Docker install is needed.
-// Its data stays in ~/.config/ram-remote/postgres-data between runs. The
-// first run writes ~/.config/ram-remote/dev.env (mode 0600) with the
+// Its data stays in ~/.config/ram-connect/postgres-data between runs. The
+// first run writes ~/.config/ram-connect/dev.env (mode 0600) with the
 // database URL and a fresh sealing key, which `make run` reads.
 package main
 
@@ -54,7 +54,7 @@ func run(logger *slog.Logger) error {
 	if err := database.Start(); err != nil {
 		return fmt.Errorf("starting postgres: %w", err)
 	}
-	logger.Info("Postgres for ram-remote is up; run `make run` in another terminal, Ctrl-C here to stop",
+	logger.Info("Postgres for ram-connect is up; run `make run` in another terminal, Ctrl-C here to stop",
 		"address", fmt.Sprintf("127.0.0.1:%d", devPort))
 
 	waitForInterrupt()
@@ -66,7 +66,7 @@ func ramRemoteDirectory() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("finding the home directory: %w", err)
 	}
-	directory := filepath.Join(home, ".config", "ram-remote")
+	directory := filepath.Join(home, ".config", "ram-connect")
 	if err := os.MkdirAll(directory, 0o700); err != nil {
 		return "", fmt.Errorf("making %s: %w", directory, err)
 	}
@@ -81,7 +81,7 @@ func devPassword(envPath string) (string, error) {
 			return "", err
 		}
 	}
-	databaseURL, err := envValue(envPath, "RAM_REMOTE_DATABASE_URL")
+	databaseURL, err := envValue(envPath, "RAM_CONNECT_DATABASE_URL")
 	if err != nil {
 		return "", err
 	}
@@ -97,8 +97,8 @@ func writeDevEnv(envPath string) error {
 	password := rand.Text()
 	sealingKey := make([]byte, 32)
 	_, _ = rand.Read(sealingKey)
-	contents := fmt.Sprintf("RAM_REMOTE_DATABASE_URL='postgres://ram_remote:%s@127.0.0.1:%d/ram_remote?sslmode=disable'\n"+
-		"RAM_REMOTE_SEALING_KEY='%s'\n", password, devPort, base64.StdEncoding.EncodeToString(sealingKey))
+	contents := fmt.Sprintf("RAM_CONNECT_DATABASE_URL='postgres://ram_remote:%s@127.0.0.1:%d/ram_remote?sslmode=disable'\n"+
+		"RAM_CONNECT_SEALING_KEY='%s'\n", password, devPort, base64.StdEncoding.EncodeToString(sealingKey))
 	if err := os.WriteFile(envPath, []byte(contents), 0o600); err != nil {
 		return fmt.Errorf("writing %s: %w", envPath, err)
 	}

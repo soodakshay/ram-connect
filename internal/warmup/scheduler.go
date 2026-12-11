@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"time"
 
-	"ram-remote/internal/truck"
-	"ram-remote/internal/uconnect"
-	"ram-remote/internal/warmup/schedule"
+	"ram-connect/internal/truck"
+	"ram-connect/internal/uconnect"
+	"ram-connect/internal/warmup/schedule"
 )
 
 // The truck once turned Vent down over its battery charge (ERR_ACV_SOC)
@@ -142,7 +142,7 @@ func (s *Scheduler) warmUp(ctx context.Context, plan schedule.Plan, now time.Tim
 		s.logger.Info("Warm-up skipped", "reason", outcome.Reason)
 	case !s.sends:
 		outcome.Result = schedule.ResultPractice
-		s.logger.Info("Warm-up would start the truck now, but RAM_REMOTE_WARMUP_SENDS is off")
+		s.logger.Info("Warm-up would start the truck now, but RAM_CONNECT_WARMUP_SENDS is off")
 	default:
 		s.start(ctx, &outcome)
 	}

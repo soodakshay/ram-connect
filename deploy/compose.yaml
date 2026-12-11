@@ -1,8 +1,8 @@
-# ram-remote with its own Postgres, for trying it out: `make up`.
+# ram-connect with its own Postgres, for trying it out: `make up`.
 # The database password and the sealing key come from
-# ~/.config/ram-remote/compose.env (mode 0600), which `make up` writes on
+# ~/.config/ram-connect/compose.env (mode 0600), which `make up` writes on
 # its first run. Nothing secret is in this file.
-name: ram-remote
+name: ram-connect
 
 services:
   postgres:
@@ -11,7 +11,7 @@ services:
     environment:
       POSTGRES_USER: ram_remote
       POSTGRES_DB: ram_remote
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make up, which writes ~/.config/ram-remote/compose.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make up, which writes ~/.config/ram-connect/compose.env}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -20,28 +20,32 @@ services:
       timeout: 3s
       retries: 30
     restart: unless-stopped
-    # No ports: only ram-remote talks to it, over the compose network.
+    # No ports: only ram-connect talks to it, over the compose network.
 
-  ram-remote:
+  ram-connect:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    image: ram-remote:dev
+    image: ram-connect:dev
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       # The password is hex, so it needs no escaping in the URL.
-      RAM_REMOTE_DATABASE_URL: postgres://ram_remote:${POSTGRES_PASSWORD}@postgres:5432/ram_remote?sslmode=disable
-      RAM_REMOTE_SEALING_KEY: ${RAM_REMOTE_SEALING_KEY:?run make up, which writes ~/.config/ram-remote/compose.env}
+      RAM_CONNECT_DATABASE_URL: postgres://ram_remote:${POSTGRES_PASSWORD}@postgres:5432/ram_remote?sslmode=disable
+      RAM_CONNECT_SEALING_KEY: ${RAM_CONNECT_SEALING_KEY:?run make up, which writes ~/.config/ram-connect/compose.env}
       # The HTTPS origin the browser opens, for passkeys (Touch ID / Face ID).
       # Empty turns passkeys off; an IP address or plain HTTP is refused.
-      RAM_REMOTE_PUBLIC_URL: ${RAM_REMOTE_PUBLIC_URL:-}
+      RAM_CONNECT_PUBLIC_URL: ${RAM_CONNECT_PUBLIC_URL:-}
     ports:
       # Every interface, like `make run`, so the phone can reach it over
-      # Tailscale. RAM_REMOTE_PORT moves it if `make run` has 8080.
-      - "${RAM_REMOTE_PORT:-8080}:8080"
+      # Tailscale. RAM_CONNECT_PORT moves it if `make run` has 8080.
+      - "${RAM_CONNECT_PORT:-8080}:8080"
     restart: unless-stopped
 
 volumes:
   postgres-data:
+    # Named as it was before the rename to ram-connect, so the database
+    # made then is the one used now. The role and database are still
+    # called ram_remote for the same reason.
+    name: ram-remote_postgres-data

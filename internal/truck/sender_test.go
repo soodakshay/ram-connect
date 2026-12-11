@@ -6,7 +6,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"ram-remote/internal/truck"
+	"ram-connect/internal/truck"
 )
 
 var _ = Describe("Who sent a command", func() {

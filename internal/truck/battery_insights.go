@@ -5,7 +5,7 @@ import (
 	"sort"
 	"time"
 
-	"ram-remote/internal/store"
+	"ram-connect/internal/store"
 )
 
 // A rise this big between two readings is a drive or a charger, not the

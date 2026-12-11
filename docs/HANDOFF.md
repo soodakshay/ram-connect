@@ -1,4 +1,4 @@
-# Handoff: where ram-remote stands
+# Handoff: where ram-connect stands
 
 Notes from the first planning session (Dec 7–8, 2026) so a new session can
 pick up without re-asking everything. Code rules live in `AGENTS.md`.
@@ -82,7 +82,7 @@ from cranking. None of them are ever exposed.
   Reach it over the development machine's Tailscale IP, which is encrypted, not the Wi-Fi
   IP.
 - **Device cookie (decided Dec 8, when the truck controls went in).**
-  Signing in hands the browser a random `ram_remote_device` cookie
+  Signing in hands the browser a random `ram_connect_device` cookie
   (HttpOnly, SameSite=Strict, path `/api/`, 90 days). Every other API call
   needs it, so someone on the same network who hasn't typed the Ram
   password can't read the truck or send it commands. The server keeps only
@@ -495,7 +495,7 @@ the pins and the image together if the development machine moves to a newer Go.
   - `internal/server` has `GET/POST/DELETE /api/session` and serves the PWA
     with a strict Content-Security-Policy.
   - `web/` has the login page and a placeholder home screen.
-  - `cmd/ram-remote` wires it up on `127.0.0.1:8080` (loopback until tsnet).
+  - `cmd/ram-connect` wires it up on `127.0.0.1:8080` (loopback until tsnet).
   - Checked in headless Chrome: signed out goes to the login page, and
     `session_expired` shows the notice.
 - Dec 8, 2026: server moved from `127.0.0.1` to `0.0.0.0:8080` at the owner's
@@ -557,7 +557,7 @@ the pins and the image together if the development machine moves to a newer Go.
     line, because no hidden word matched its key. The probe now hides any
     text longer than 64 characters whatever its key, plus `map`, `encoded`,
     `timezone` and `municipality` keys. That run's output is in this
-    conversation and in the owner's `~/.config/ram-remote/trips-shape.json`
+    conversation and in the owner's `~/.config/ram-connect/trips-shape.json`
     (0600), which the next run overwrites. Nothing of it went into the
     repo.
   - The probe's second version tries `since`/`till` (the eco-coaching
@@ -582,11 +582,11 @@ the pins and the image together if the development machine moves to a newer Go.
     and restored across restarts, devices and trips kept (see State in
     `AGENTS.md`). 503 `storage_unavailable` when the database fails, with
     its own message in the app.
-  - `internal/config` reads every setting (`RAM_REMOTE_LISTEN`,
-    `RAM_REMOTE_DATABASE_URL`, `RAM_REMOTE_SEALING_KEY`,
-    `RAM_REMOTE_MAP_TILE_URL`, `RAM_REMOTE_MAP_USER_AGENT`) and prints
+  - `internal/config` reads every setting (`RAM_CONNECT_LISTEN`,
+    `RAM_CONNECT_DATABASE_URL`, `RAM_CONNECT_SEALING_KEY`,
+    `RAM_CONNECT_MAP_TILE_URL`, `RAM_CONNECT_MAP_USER_AGENT`) and prints
     redacted. `make db` (`cmd/devdb`) runs a local Postgres and writes
-    `~/.config/ram-remote/dev.env`, which `make run` loads.
+    `~/.config/ram-connect/dev.env`, which `make run` loads.
   - `internal/streetmap` and `GET /api/truck/map`: the real street map on
     the home screen (see Design).
   - All trips fixed after the owner saw "Can't reach Ram" over and over: two
@@ -610,9 +610,9 @@ the pins and the image together if the development machine moves to a newer Go.
     popups ("Locked up"), with confetti. Trips failures say so once per
     visit while the list keeps retrying.
   - Docker for local testing (the owner asked): `deploy/Dockerfile` (Go 1.25
-    build, distroless non-root image), `deploy/compose.yaml` (ram-remote
+    build, distroless non-root image), `deploy/compose.yaml` (ram-connect
     plus Postgres 17 on a volume, not published), `make up` / `make down`,
-  secrets in `~/.config/ram-remote/compose.env`. Checked with
+  secrets in `~/.config/ram-connect/compose.env`. Checked with
   `docker compose config`; the image itself wasn't built yet because
   Docker Desktop wasn't running.
 - Dec 8, 2026: sixth round (activity, battery history, stats, extras,
@@ -644,9 +644,9 @@ the pins and the image together if the development machine moves to a newer Go.
     can't start the truck twice. It skips on low battery, engine running,
     unlocked doors or unknown status. It has no outside temperature yet
     (Ram's status doesn't carry one), so it always stops with
-    `no_outside_temperature`; `RAM_REMOTE_WARMUP_SENDS` is off by default
+    `no_outside_temperature`; `RAM_CONNECT_WARMUP_SENDS` is off by default
     and off means practice mode (decide and log, send nothing).
-  - `internal/config` learned `RAM_REMOTE_WARMUP_SENDS`. README and
+  - `internal/config` learned `RAM_CONNECT_WARMUP_SENDS`. README and
     AGENTS.md brought up to date.
   - Built by five agents side by side, then checked together: all suites
     at 100%, no two scripts sharing a top-level name, no console errors
@@ -660,7 +660,7 @@ the pins and the image together if the development machine moves to a newer Go.
   - `scripts/probe_extras.py` (read-only) reads recalls, theft and
     stolen-vehicle status and the `vhr/` health report, and dumps any
     trailer-looking tire fields, redacted, to
-    `~/.config/ram-remote/extras-probe.json`. Recall titles and dates are
+    `~/.config/ram-connect/extras-probe.json`. Recall titles and dates are
     read from likely field names until it has run; the theft line means
     "are alarm alerts paused", since nothing says whether it went off.
 - Dec 8, 2026, seventh round (the owner's asks after trying the build):
@@ -814,7 +814,7 @@ the pins and the image together if the development machine moves to a newer Go.
     a trip personal: the report says it for every trip nobody marked.
   - Marks live in `trip_tags` (migration 008), by VIN and trip number.
     Decision: the note is sealed with the same key as trips, under its own
-    purpose ("ram-remote trip tag v1"), since a note can name a client or
+    purpose ("ram-connect trip tag v1"), since a note can name a client or
     a place; the work/personal word isn't, since it says nothing about
     where the truck went. A note that won't open (another key) is dropped
     and the mark kept.
@@ -879,7 +879,7 @@ the pins and the image together if the development machine moves to a newer Go.
     and adds his own ("custom").
   - He records each service: the date (not ahead of today), the odometer
     (filled in from the truck's newest reading) and an optional note (80
-    characters). Notes are sealed ("ram-remote service note v1"), since
+    characters). Notes are sealed ("ram-connect service note v1"), since
     one can name a shop; the rest is unsealed (`service_items`,
     `service_records`, migration 010). A record kept by mistake can be
     removed (tap Remove twice).
@@ -1020,7 +1020,7 @@ the pins and the image together if the development machine moves to a newer Go.
   the working tree, writes `compose.env` on the VM (mode `0600`) and runs
   the compose file with `restart: always`. The database is fresh, so
   the owner signs in again; the local app was left alone. Tailscale is signed
-  in with the key from `~/.config/ram-remote/tailscale-auth-key` (mode
+  in with the key from `~/.config/ram-connect/tailscale-auth-key` (mode
   `0600`), never logged or put in state; the app is on the VM's tailnet
   address at port 8080. `terraform apply -var app_revision=$(date +%s)`
   redeploys; `terraform destroy` deletes the VM and its data. The README
@@ -1051,14 +1051,14 @@ the pins and the image together if the development machine moves to a newer Go.
     server checks the assertion, and the action goes out with the sealed saved
     PIN. The PIN is never typed or sent for an approval; if it's missing or
     refused, the app opens the PIN screen and asks for a fresh approval.
-  - `RAM_REMOTE_PUBLIC_URL` enables passkeys. It must be an HTTPS origin with
+  - `RAM_CONNECT_PUBLIC_URL` enables passkeys. It must be an HTTPS origin with
     a hostname (no IP, no `127.0.0.1`); the RP ID is the host and the origin
     is `scheme://host`. Empty turns them off and every endpoint answers
     `passkey_unavailable`. README, DEVELOPING, `terraform/README.md` and the
     compose file now document it; the compose app service forwards
-    `${RAM_REMOTE_PUBLIC_URL:-}`.
+    `${RAM_CONNECT_PUBLIC_URL:-}`.
   - Security: credentials are bound to the SHA-256 hash of the
-    `ram_remote_device` cookie and every read and write is scoped to it;
+    `ram_connect_device` cookie and every read and write is scoped to it;
     signing out deletes that device's passkeys. An approval token is 32 random
     bytes, lasts 60 s, is single-use and is bound to device + action; ceremony
     sessions last 5 minutes and are single-use. The sign count is saved, a
@@ -1123,6 +1123,16 @@ the pins and the image together if the development machine moves to a newer Go.
   stop, it could still ask Ram once, depending on which ready channel Go
   picked (a flaky spec). Still to learn from the log: whether 233 and 228
   keep answering 502 when asked slowly.
+- Dec 11, 2026: renamed ram-remote to ram-connect everywhere (module,
+  binary, env vars, cookie, config folder, compose project, sealing
+  purposes, app name), with a bridge so nothing is lost: old env names
+  still read, the old cookie is swapped for the new one on its first
+  request, values sealed under the old purposes are resealed when the
+  database opens, and `deploy/move-from-ram-remote.sh` moves the config
+  folder and stops the old containers. The database volume and the
+  `ram_remote` Postgres role keep their names. See AGENTS.md, "The
+  rename from ram-remote". Once every device has opened the app once,
+  the cookie bridge and the reseal could go (not before Jan 2027).
 
 ## Next steps
 
@@ -1165,7 +1175,7 @@ Migrations are numbered by the parent as each one starts (next free: 013).
      temperature" option (no outside service), or a weather service
      (which would send the truck's place to a third party, so it needs
      his consent). Until then every warm-up skips with
-     `no_outside_temperature`, and `RAM_REMOTE_WARMUP_SENDS` stays off
+     `no_outside_temperature`, and `RAM_CONNECT_WARMUP_SENDS` stays off
      until he says go.
    - The activity screen names only lock, unlock and vent results
      (`S12_RO_DOOR_LOCK_*`, `S12_RO_DOOR_UNLOCK_*`, `S12_RO_ACV_*`). Once

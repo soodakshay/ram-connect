@@ -1,5 +1,5 @@
 // The service worker: keeps the app's own files so it opens when
-// ram-remote can't be reached. Browsers only run it on HTTPS. It never
+// ram-connect can't be reached. Browsers only run it on HTTPS. It never
 // touches /api/: the truck's data comes live from the server, and
 // offline.js keeps its own small copy of home.
 //
@@ -8,7 +8,9 @@
 // page and its scripts on screen always come from the same build. A new
 // build is kept in the background and takes over the next time the app
 // opens.
-const cachePrefix = 'ram-remote-';
+const cachePrefix = 'ram-connect-';
+// What the caches were called before the rename; they're cleared too.
+const oldCachePrefix = 'ram-remote-';
 const version = new URL(self.location.href).searchParams.get('v') || 'unversioned';
 const cacheName = cachePrefix + version;
 
@@ -39,7 +41,7 @@ async function keepAppFiles() {
 async function forgetOldVersions() {
   const names = await caches.keys();
   await Promise.all(names
-    .filter((name) => name.startsWith(cachePrefix) && name !== cacheName)
+    .filter((name) => (name.startsWith(cachePrefix) || name.startsWith(oldCachePrefix)) && name !== cacheName)
     .map((name) => caches.delete(name)));
 }
 

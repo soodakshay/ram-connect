@@ -14,7 +14,7 @@ import (
 	. "github.com/onsi/gomega"
 	"github.com/onsi/gomega/types"
 
-	"ram-remote/internal/streetmap"
+	"ram-connect/internal/streetmap"
 )
 
 var (
