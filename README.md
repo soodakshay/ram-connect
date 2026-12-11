@@ -24,8 +24,9 @@ from a browser on your own network.
   summary.
 - A PWA with light/dark mode, colour themes, motion and optional command sounds.
 - Touch ID / Face ID approval for commands on a device, with an optional "ask
-  before every command" switch.
-- An optional "ask for the Ram PIN before every command" switch.
+  before commands" switch.
+- An optional "ask for the Ram PIN" switch. Lock and Stop engine never ask:
+  they only make the truck safer.
 - Single-user, device-cookie authentication. The Ram session and PIN are kept
   sealed at rest.
 

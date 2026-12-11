@@ -126,7 +126,8 @@ the host and the origin is `scheme://host`.
   (`POST /api/passkeys/options` then `POST /api/passkeys`), lists its
   credentials (`GET /api/passkeys`) and removes one
   (`DELETE /api/passkeys/{id}`).
-- "Ask before every command" is device-only (`askPasskey` in localStorage).
+- "Ask before commands" is device-only (`askPasskey` in localStorage). Lock
+  and Stop engine skip it, and the PIN switch, and go out with the saved PIN.
   It is a prompt, not a server policy: the device cookie is still the API
   credential, just like "Ask for the PIN". A stolen cookie is not stopped by
   the biometric.

@@ -1408,11 +1408,16 @@ async function sendCommand(action, control) {
   reportOutcome(action, result);
 }
 
+// Locking and stopping the engine only make the truck safer, so they never
+// wait on a PIN or passkey prompt: the server sends them with the saved PIN.
+const actionsWithoutApproval = new Set(['lock', 'stop']);
+
 // commandApproval asks for whatever Settings wants before a command: a
 // passkey when this device can use one, else the typed PIN. A passkey that
 // isn't set up or can't run here falls back to the PIN when one is saved;
 // a cancelled prompt or a refused passkey sends nothing.
 async function commandApproval(action) {
+  if (actionsWithoutApproval.has(action)) return {};
   if (asksForPasskey()) {
     const approval = passkeysAvailable()
       ? await askForPasskey(action)

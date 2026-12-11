@@ -1162,6 +1162,12 @@ the pins and the image together if the development machine moves to a newer Go.
   First on the phone (Tesseract) was tried and dropped for this, the
   owner's call. Off unless `RAM_CONNECT_RECEIPT_READER_URL` is set; see
   `terraform/README.md` for the VM (`http://10.0.2.2:1234/v1`).
+- Dec 11, 2026: Lock and Stop engine never ask for the PIN or a passkey,
+  whatever Settings says (the owner's call): they only make the truck
+  safer. They go out with the saved PIN like any command without a
+  prompt; with no saved PIN the app still asks to set one first. Stop
+  keeps its one-second hold. The passkey switch is now "Ask before
+  commands".
 
 ## Next steps
 

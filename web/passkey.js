@@ -159,7 +159,7 @@
     localStorage.removeItem('askPasskey');
     showAskSwitch();
     updateRow();
-    showToast(problem, { tone: 'info', title: 'Ask before every command is off' });
+    showToast(problem, { tone: 'info', title: 'Ask before commands is off' });
   }
 
   async function refreshPlatformAvailability() {
