@@ -265,7 +265,7 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 - A photo of a receipt or a pump's screen becomes a fill-up's numbers
   (`internal/receipt`, `server/receipt_api.go`, `web/receipts.*`). The
   reader is a vision model behind an OpenAI-compatible chat API: LM
-  Studio on the NUC, `google/gemma-4-e2b` unless
+  Studio on the NUC, `google/gemma-4-12b` unless
   `RAM_CONNECT_RECEIPT_READER_MODEL` says otherwise. From the VM (and its
   containers) the NUC is `http://10.0.2.2:1234/v1`, VirtualBox NAT's
   address for the host. `RAM_CONNECT_RECEIPT_READER_URL` empty turns

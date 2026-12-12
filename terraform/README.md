@@ -101,7 +101,7 @@ browser; a passkey is bound to it.
 ## Fuel receipts (LM Studio)
 
 Scanning a fuel receipt needs a vision model behind an OpenAI-compatible
-API. The home server runs `google/gemma-4-e2b` in LM Studio, on the CPU.
+API. The home server runs `google/gemma-4-12b` in LM Studio, on the CPU.
 The VM is on
 VirtualBox NAT, where `10.0.2.2` is the home server itself, so the app
 reaches LM Studio there even while LM Studio listens only on localhost.
@@ -109,8 +109,8 @@ Add to `~/.config/ram-connect/compose.env` on the VM:
 
 ```sh
 RAM_CONNECT_RECEIPT_READER_URL=http://10.0.2.2:1234/v1
-# Only when it isn't google/gemma-4-e2b:
-RAM_CONNECT_RECEIPT_READER_MODEL=google/gemma-4-e2b
+# Only when it isn't google/gemma-4-12b:
+RAM_CONNECT_RECEIPT_READER_MODEL=google/gemma-4-12b
 ```
 
 Then restart the app as for passkeys. On the home server, LM Studio must
@@ -129,12 +129,13 @@ restart, with the desktop logged in:
 cd /opt/LM-Studio && DISPLAY=:0 XAUTHORITY=$(ls /run/user/1000/.mutter-Xwaylandauth.*) \
   nohup ./lm-studio --run-as-service >/tmp/lmstudio-service.log 2>&1 &
 ~/.lmstudio/bin/lms server start
-~/.lmstudio/bin/lms load google/gemma-4-e2b --gpu off --context-length 8192 --yes
+~/.lmstudio/bin/lms load google/gemma-4-12b --gpu off --context-length 8192 --yes
 ```
 
-On the CPU the small model read a printed receipt in about 18 s and a
-pump's screen in about 10 s. The 12B model took over five minutes (on the
-graphics, before the freeze), so it isn't used. Photos sent while LM Studio is off wait in the
+On the CPU the 12B model reads a real pump's screen in about 45 s, using
+about 8 GB of memory. The small `google/gemma-4-e2b` is faster (about
+30 s) but misread a real pump's LCD digits (8803.12 for 88.03), so it
+isn't used. Photos sent while LM Studio is off wait in the
 database and are tried again for about an hour and a half. Empty turns
 scanning off, and the app hides its buttons.
 

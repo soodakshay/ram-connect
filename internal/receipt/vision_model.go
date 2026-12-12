@@ -31,14 +31,15 @@ const maxAnswerBytes = 1 << 20
 const answerTokens = 1000
 
 const instructions = `You read photos of fuel receipts and fuel pump displays for a truck owner's fuel log.
-Report only what is printed. Never estimate or calculate a number, and never copy one from one field to another.
+A photo of a pump's display counts: it shows the sale's total in money (often labelled TOTAL or $, the largest digits) and the volume (labelled LITRES or GALLONS, usually the line below). The digits are often seven-segment LCD digits; read each digit carefully and keep the decimal point exactly where it is shown.
+Report only what is shown. Never estimate or calculate a number, and never copy one from one field to another. If a price per litre or gallon is not shown, price_per_unit is 0.
 Use 0 for a number that isn't shown, and an empty string for a date or time that isn't shown.
-Ignore pre-authorisation holds, taxes, discounts, loyalty points, change given and card numbers.`
+Ignore advertising, cash-back offers, pre-authorisation holds, taxes, discounts, loyalty points, change given and card numbers.`
 
-const question = `Read this fill-up. is_fuel_receipt: true for a fuel receipt or a fuel pump's display, else false.
+const question = `Read this fill-up. is_fuel_receipt: true for a fuel receipt or a photo of a fuel pump's display, else false.
 total_paid: the total paid for the fuel. volume: how much fuel, and volume_unit: litres, gallons, or unknown.
-price_per_unit: the price per litre or gallon as printed, and price_in_cents: true when it's in cents or pence (like 145.9¢/L).
-date: the date printed, as YYYY-MM-DD. time: the time printed, as 24-hour HH:MM.`
+price_per_unit: the price per litre or gallon only if it is shown, and price_in_cents: true when it's in cents or pence (like 145.9¢/L).
+date: the date shown, as YYYY-MM-DD. time: the time shown, as 24-hour HH:MM.`
 
 // readingSchema holds the model to the JSON asked for. Missing values are
 // zero or empty rather than null, which every structured-output grammar
