@@ -38,6 +38,8 @@ const noon = "12:00"
 
 // numbers turns a reading into what a fill-up keeps, leaving out anything
 // no fill-up could have. found is false when nothing usable was on it.
+// A pump's screen shows only the total and litres, so a missing price is
+// worked out from them here, never by the model.
 func (r Reading) numbers() (store.ReceiptNumbers, bool) {
 	if !r.IsFuelReceipt {
 		return store.ReceiptNumbers{}, false
@@ -47,6 +49,9 @@ func (r Reading) numbers() (store.ReceiptNumbers, bool) {
 		Litres:        within(r.Volume*r.litresPerUnit(), fewestLitres, mostLitres, 3),
 		PricePerLitre: within(r.pricePerLitre(), 0, highestPricePerLitre, 3),
 		At:            r.printedAt(),
+	}
+	if numbers.PricePerLitre == nil && numbers.TotalPaid != nil && numbers.Litres != nil {
+		numbers.PricePerLitre = within(*numbers.TotalPaid / *numbers.Litres, 0, highestPricePerLitre, 3)
 	}
 	found := numbers.TotalPaid != nil || numbers.Litres != nil || numbers.PricePerLitre != nil
 	return numbers, found
