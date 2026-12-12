@@ -1193,10 +1193,14 @@ Migrations are numbered by the parent as each one starts (next free: 014).
 00. **Try receipt scanning with real receipts.** First tries (Dec 11):
    `google/gemma-4-12b` on LM Studio's Vulkan runtime (the NUC's Intel
    graphics) gave no answer in five minutes and then froze the NUC, which
-   needed a power cycle. On the CPU runtime, `google/gemma-4-e2b` (now the
-   default) read two drawn test receipts exactly right, schema and all:
-   a printed one with date and time in 18 s, a pump's screen in cents in
-   10 s. Still to do: two or three real photos from the phone. LM Studio
+   needed a power cycle. On the CPU runtime, `google/gemma-4-e2b` read two
+   drawn test receipts right, but failed the first real photo of a pump's
+   LCD (88.03 read as 8803.12, and "not a fuel receipt"), even with a
+   pump-aware prompt. `google/gemma-4-12b` on the CPU (now the default)
+   read it exactly in 45 s; with the old prompt it made up a price the
+   pump didn't show, so the prompt now describes pump displays and says
+   price is 0 when not shown. Still to do: a printed receipt from the
+   phone. LM Studio
    doesn't start at boot; `terraform/README.md` says how to start it on
    the CPU. Worth making it start by itself (a user systemd unit) once
    the feature has proved itself. The server logs `Read a receipt

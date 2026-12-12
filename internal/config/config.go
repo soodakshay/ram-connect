@@ -18,8 +18,9 @@ const (
 	defaultMapUserAgent = "ram-connect/1.0 (self-hosted truck dashboard)"
 
 	// The vision model the owner runs in LM Studio on the home server. The
-	// small one: it reads a receipt in seconds on the NUC's CPU.
-	defaultReceiptReaderModel = "google/gemma-4-e2b"
+	// 12B one on the NUC's CPU: the small e2b misread a real pump's
+	// LCD digits (8803.12 for 88.03) whatever it was told, Dec 11.
+	defaultReceiptReaderModel = "google/gemma-4-12b"
 
 	sealingKeyLength = 32
 )

@@ -125,7 +125,7 @@ var _ = Describe("Load", func() {
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(loaded.ReceiptReaderURL).To(BeEmpty())
-		Expect(loaded.ReceiptReaderModel).To(Equal("google/gemma-4-e2b"))
+		Expect(loaded.ReceiptReaderModel).To(Equal("google/gemma-4-12b"))
 	})
 
 	It("takes a receipt reader's address without its trailing slash, and another model", func() {
