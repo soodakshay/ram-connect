@@ -363,6 +363,20 @@ var _ = Describe("The receipt queue", func() {
 			}))
 		})
 
+		It("works out the price per litre from the total and litres when only those are shown", func() {
+			model.answers = []modelAnswer{{reading: receipt.Reading{
+				IsFuelReceipt: true, TotalPaid: 88.03, Volume: 53.712, VolumeUnit: "litres",
+			}}}
+			view := scan(nil)
+
+			run()
+
+			Eventually(statusOf(view.ID)).Should(Equal(store.ScanRead))
+			Expect(scansOf()[0].Numbers).To(Equal(store.ReceiptNumbers{
+				TotalPaid: number(88.03), Litres: number(53.712), PricePerLitre: number(1.639),
+			}))
+		})
+
 		It("leaves out numbers no fill-up could have, and takes a date with no time at noon", func() {
 			model.answers = []modelAnswer{{reading: receipt.Reading{
 				IsFuelReceipt: true, TotalPaid: 150000, Volume: 0.5, PricePerUnit: 1.459, Date: "2026-12-10", Time: "6pm",
@@ -450,7 +464,9 @@ var _ = Describe("The receipt queue", func() {
 			model.answers = []modelAnswer{{err: errReaderDown}, {reading: receiptOnThePump}}
 			view := scan(nil)
 			run()
-			Eventually(model.shown).Should(Equal(1))
+			// The retry is written after the model answers; moving the clock
+			// before then would put it a minute later.
+			Eventually(logs.String).Should(ContainSubstring("trying again later"))
 
 			clock.move(time.Minute)
 			lookAgain()
@@ -608,9 +624,9 @@ var _ = Describe("The receipt queue", func() {
 			discounted := receiptOnThePump
 			discounted.TotalPaid = 63.57
 			readScan(discounted, nil)
-			noPrice := receiptOnThePump
-			noPrice.PricePerUnit = 0
-			readScan(noPrice, nil)
+			noLitres := receiptOnThePump
+			noLitres.Volume = 0
+			readScan(noLitres, nil)
 
 			for _, view := range listed().Scans {
 				Expect(view.AddsUp).To(BeFalse())

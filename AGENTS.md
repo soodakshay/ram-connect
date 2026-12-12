@@ -297,7 +297,9 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 - The model is asked only for what's printed (`temperature` 0, a strict
   `json_schema` with zero or "" for anything missing): total, volume and
   its unit, price per unit and whether it's in cents, date, time. The
-  server does the sums: gallons to litres, cents to whole money, and a
+  server does the sums: gallons to litres, cents to whole money, the
+  price per litre from total ÷ litres when none is shown (a pump's
+  screen), and a
   number no fill-up could have (`truck/fuel.go`'s limits) is dropped. A
   date with no time is noon. When listing, a price over 20 a litre is
   read as cents (except in rupees), a printed time more than a year back
