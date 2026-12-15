@@ -172,13 +172,18 @@ type truckForServer struct {
 // scheduleWarmups starts the warm-up scheduler. Nothing tells it the
 // outside temperature yet (Ram's status has none), so it skips every
 // warm-up; and unless RAM_CONNECT_WARMUP_SENDS is on it never sends.
+// While it's off the scheduler doesn't run at all, so nothing reads Ram
+// in the background (the parked truck's battery, Dec 15); the plan can
+// still be saved and shown.
 func scheduleWarmups(settings config.Config, ramTruck *truck.Truck, state appState, logger *slog.Logger) *warmup.Scheduler {
 	scheduler := warmup.New(warmup.Parts{
 		Truck: ramTruck, Store: state, Clock: warmup.SystemClock{}, Sends: settings.WarmupSends, Logger: logger,
 	})
-	if settings.WarmupSends {
-		logger.Warn("RAM_CONNECT_WARMUP_SENDS is on: the morning warm-up may start the truck by itself")
+	if !settings.WarmupSends {
+		logger.Info("The warm-up doesn't run while RAM_CONNECT_WARMUP_SENDS is off, so it reads nothing from Ram")
+		return scheduler
 	}
+	logger.Warn("RAM_CONNECT_WARMUP_SENDS is on: the morning warm-up may start the truck by itself")
 	go scheduler.Run(context.Background())
 	return scheduler
 }

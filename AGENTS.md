@@ -326,8 +326,9 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   `schedule`.
 - It has no outside temperature yet: Ram's status doesn't carry one, so
   the reason is always `no_outside_temperature` and it never sends.
-  `RAM_CONNECT_WARMUP_SENDS` is off by default; off means practice mode
-  (decide and log, send nothing). Turning it on needs the owner's explicit
+  `RAM_CONNECT_WARMUP_SENDS` is off by default; off means the scheduler
+  doesn't run at all, so it never reads Ram in the background (Dec 15,
+  the parked battery); the plan can still be saved. Turning it on needs the owner's explicit
   go-ahead, and until a thermometer is wired in it still won't send.
 - It skips on battery under 60%, engine already running, doors unlocked,
   or unknown status. `GET/PUT /api/truck/warmup` carries the plan; `PUT`
