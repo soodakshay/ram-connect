@@ -211,6 +211,48 @@ var _ = Describe("Config", func() {
 		Expect(printed).To(ContainSubstring("database: true"))
 	})
 
+	It("keeps Alexa off unless a skill is named", func() {
+		loaded, err := config.Load(environment(nil))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.AlexaSkillID).To(BeEmpty())
+		Expect(loaded.AlexaStartPIN).To(BeEmpty())
+	})
+
+	It("takes the Alexa skill and the voice PIN for starting", func() {
+		loaded, err := config.Load(environment(map[string]string{
+			"RAM_CONNECT_ALEXA_SKILL_ID":  "amzn1.ask.skill.fake-0000",
+			"RAM_CONNECT_ALEXA_START_PIN": "0000",
+		}))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(loaded.AlexaSkillID).To(Equal("amzn1.ask.skill.fake-0000"))
+		Expect(loaded.AlexaStartPIN).To(Equal("0000"))
+	})
+
+	It("refuses an Alexa skill ID Amazon wouldn't give", func() {
+		_, err := config.Load(environment(map[string]string{"RAM_CONNECT_ALEXA_SKILL_ID": "my-skill"}))
+
+		Expect(err).To(MatchError(config.ErrBadAlexaSkillID))
+	})
+
+	DescribeTable("refuses a voice PIN for starting that isn't four digits",
+		func(value string) {
+			_, err := config.Load(environment(map[string]string{"RAM_CONNECT_ALEXA_START_PIN": value}))
+
+			Expect(err).To(MatchError(config.ErrBadAlexaStartPIN))
+		},
+		Entry("too short", "123"),
+		Entry("not digits", "12a4"),
+	)
+
+	It("says whether Alexa is on and may start the truck, without printing the voice PIN", func() {
+		printed := fmt.Sprint(config.Config{AlexaSkillID: "amzn1.ask.skill.fake-0000", AlexaStartPIN: "9876"})
+
+		Expect(printed).To(ContainSubstring("alexa: true, alexaStarts: true"))
+		Expect(printed).NotTo(ContainSubstring("9876"))
+	})
+
 	It("says whether the warm-up may start the truck", func() {
 		Expect(fmt.Sprint(config.Config{WarmupSends: true})).To(ContainSubstring("WarmupSends: true"))
 	})

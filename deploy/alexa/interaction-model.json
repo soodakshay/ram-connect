@@ -1,0 +1,56 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "my truck",
+      "intents": [
+        {
+          "name": "LockTruckIntent",
+          "slots": [],
+          "samples": ["lock", "lock it", "lock the truck", "lock the doors", "lock up"]
+        },
+        {
+          "name": "StopEngineIntent",
+          "slots": [],
+          "samples": ["stop the engine", "stop the truck", "turn off the engine", "turn off the truck", "shut it off"]
+        },
+        {
+          "name": "StartTruckIntent",
+          "slots": [{ "name": "pin", "type": "AMAZON.FOUR_DIGIT_NUMBER" }],
+          "samples": [
+            "start", "start it", "start the truck", "start the engine", "warm it up", "warm up the truck",
+            "start the truck with {pin}", "start the truck pin {pin}", "start with pin {pin}"
+          ]
+        },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] }
+      ],
+      "types": []
+    },
+    "dialog": {
+      "intents": [
+        {
+          "name": "StartTruckIntent",
+          "delegationStrategy": "SKILL_RESPONSE",
+          "slots": [
+            {
+              "name": "pin",
+              "type": "AMAZON.FOUR_DIGIT_NUMBER",
+              "elicitationRequired": true,
+              "prompts": { "elicitation": "Elicit.Slot.StartTruck.pin" }
+            }
+          ]
+        }
+      ],
+      "delegationStrategy": "SKILL_RESPONSE"
+    },
+    "prompts": [
+      {
+        "id": "Elicit.Slot.StartTruck.pin",
+        "variations": [{ "type": "PlainText", "value": "What's your voice PIN?" }]
+      }
+    ]
+  }
+}

@@ -68,6 +68,11 @@ with that hostname, turns on Tailscale Serve, and prints the HTTPS URL
 (`https://<node>.<tailnet>.ts.net/`). The key is removed from the VM after
 use and never goes into Terraform state or a command line.
 
+For the owner's Alexa skill, `./scripts/alexa-funnel.sh` opens only
+`POST /alexa` to the internet with Tailscale Funnel on port 8443 (Funnel
+must be allowed for the node in the tailnet's policy). `off` closes it.
+The rest of the app stays on the tailnet. Setup: `deploy/alexa/README.md`.
+
 Inside the VM the app still speaks plain HTTP on 8080; Tailscale Serve
 terminates HTTPS at the node's MagicDNS name. Tailscale issues and renews
 the certificate automatically, so there is nothing to rotate. HTTPS

@@ -40,6 +40,13 @@ var (
 	// plain http or https URL.
 	ErrBadReceiptReaderURL = errors.New("RAM_CONNECT_RECEIPT_READER_URL must be an http or https URL with a host and " +
 		"no password or query, e.g. http://10.0.2.2:1234/v1 for LM Studio on the VM's host")
+
+	// ErrBadAlexaSkillID means the Alexa skill's ID isn't one Amazon gives.
+	ErrBadAlexaSkillID = errors.New("RAM_CONNECT_ALEXA_SKILL_ID must be the skill's ID from the Alexa developer console, " +
+		"starting amzn1.ask.skill.")
+
+	// ErrBadAlexaStartPIN means the voice PIN for starting isn't four digits.
+	ErrBadAlexaStartPIN = errors.New("RAM_CONNECT_ALEXA_START_PIN must be four digits")
 )
 
 // Config is what ram-connect runs with. The database URL can hold a password
@@ -63,6 +70,12 @@ type Config struct {
 	// empty when receipt scanning is off.
 	ReceiptReaderURL   string
 	ReceiptReaderModel string
+	// AlexaSkillID is the owner's own Alexa skill, the only one whose
+	// requests are taken. Empty turns Alexa off.
+	AlexaSkillID string
+	// AlexaStartPIN is spoken to start the truck by voice. It isn't the Ram
+	// PIN. Empty means Alexa can't start the truck.
+	AlexaStartPIN string
 }
 
 // Load reads the settings through lookup, which is os.Getenv outside tests.
@@ -80,7 +93,13 @@ func Load(lookupVariable func(name string) string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	alexaSkillID, alexaStartPIN, err := alexaFrom(lookup("RAM_CONNECT_ALEXA_SKILL_ID"), lookup("RAM_CONNECT_ALEXA_START_PIN"))
+	if err != nil {
+		return Config{}, err
+	}
 	config := Config{
+		AlexaSkillID:  alexaSkillID,
+		AlexaStartPIN: alexaStartPIN,
 		ListenAddress: valueOr(lookup("RAM_CONNECT_LISTEN"), defaultListenAddress),
 		DatabaseURL:   lookup("RAM_CONNECT_DATABASE_URL"),
 		PublicURL:     publicURL,
@@ -125,6 +144,29 @@ func publicURLFrom(value string) (string, error) {
 		origin += ":" + port
 	}
 	return origin, nil
+}
+
+// alexaFrom checks the skill ID and the voice PIN for starting.
+func alexaFrom(skillID, startPIN string) (string, string, error) {
+	if skillID != "" && !strings.HasPrefix(skillID, "amzn1.ask.skill.") {
+		return "", "", ErrBadAlexaSkillID
+	}
+	if startPIN != "" && !isFourDigits(startPIN) {
+		return "", "", ErrBadAlexaStartPIN
+	}
+	return skillID, startPIN, nil
+}
+
+func isFourDigits(value string) bool {
+	if len(value) != 4 {
+		return false
+	}
+	for _, character := range value {
+		if character < '0' || character > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // receiptReaderURLFrom takes plain http as well as https: the reader is on
@@ -179,8 +221,9 @@ func (c Config) KeepsState() bool {
 // and receipt reader's hosts, which can name a private network.
 func (c Config) String() string {
 	return fmt.Sprintf("config.Config{ListenAddress: %q, database: %t, MapTileURL: %q, WarmupSends: %t, passkeys: %t, "+
-		"receiptReader: %t}",
-		c.ListenAddress, c.KeepsState(), c.MapTileURL, c.WarmupSends, c.PublicURL != "", c.ReceiptReaderURL != "")
+		"receiptReader: %t, alexa: %t, alexaStarts: %t}",
+		c.ListenAddress, c.KeepsState(), c.MapTileURL, c.WarmupSends, c.PublicURL != "", c.ReceiptReaderURL != "",
+		c.AlexaSkillID != "", c.AlexaStartPIN != "")
 }
 
 // GoString covers %#v, which ignores String.

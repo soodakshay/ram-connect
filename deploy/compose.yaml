@@ -42,6 +42,10 @@ services:
       # Empty turns receipt scanning off; the model defaults to gemma-4-12b.
       RAM_CONNECT_RECEIPT_READER_URL: ${RAM_CONNECT_RECEIPT_READER_URL:-}
       RAM_CONNECT_RECEIPT_READER_MODEL: ${RAM_CONNECT_RECEIPT_READER_MODEL:-}
+      # The owner's Alexa skill (lock, stop engine, start with a voice PIN).
+      # Empty skill ID turns Alexa off; empty PIN means Alexa can't start.
+      RAM_CONNECT_ALEXA_SKILL_ID: ${RAM_CONNECT_ALEXA_SKILL_ID:-}
+      RAM_CONNECT_ALEXA_START_PIN: ${RAM_CONNECT_ALEXA_START_PIN:-}
     ports:
       # Every interface, like `make run`, so the phone can reach it over
       # Tailscale. RAM_CONNECT_PORT moves it if `make run` has 8080.
