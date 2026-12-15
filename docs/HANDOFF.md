@@ -1168,6 +1168,14 @@ the pins and the image together if the development machine moves to a newer Go.
   prompt; with no saved PIN the app still asks to set one first. Stop
   keeps its one-second hold. The passkey switch is now "Ask before
   commands".
+- Dec 15, 2026: nothing asks Ram in the background any more. The parked
+  truck's battery fell from 100% (charged overnight) to 65% in five
+  hours, and the trip sync was reading Ram every 15 minutes, up to 60
+  calls a round. Trips now sync only when home or All trips is opened,
+  and the app's 5-minute refresh skips a hidden page. The warm-up still
+  reads the truck once, at its planned minute. Not yet proven that the
+  reads were what kept the truck awake: watch the battery over the
+  next parked days.
 
 ## Next steps
 

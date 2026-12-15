@@ -214,6 +214,9 @@ func (t *Truck) LastTrip(ctx context.Context) (uconnect.Trip, error) {
 	if err != nil {
 		return uconnect.Trip{}, err
 	}
+	if t.tripSync != nil {
+		t.tripSync.nudge()
+	}
 	return t.ramAPI.LastTrip(ctx, access, vehicle.VIN)
 }
 
