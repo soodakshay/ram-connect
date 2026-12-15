@@ -1784,8 +1784,10 @@ function tick() {
   renderVent();
 }
 
+// A phone or tab left open in the background must not keep asking Ram:
+// the parked truck's battery drained while it did (Dec 15).
 function refreshIfHome() {
-  if (currentScreen === 'home') loadTruck();
+  if (currentScreen === 'home' && !document.hidden) loadTruck();
 }
 
 // Dark mode follows the phone until the switch is used; after that the

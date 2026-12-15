@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -17,32 +18,20 @@ import (
 	"ram-connect/internal/uconnect"
 )
 
-// syncWaiter answers every wait at once and notes how long each was, except
-// the long one between rounds: there it calls onRoundEnd and never answers.
-// The first wait after starting is held too when holdFirst is set, so only
-// a nudge starts a round.
+// syncWaiter answers every wait at once and notes how long each was.
 type syncWaiter struct {
-	mutex      sync.Mutex
-	waits      []time.Duration
-	holdFirst  bool
-	onWait     func(wait time.Duration)
-	onRoundEnd func()
+	mutex  sync.Mutex
+	waits  []time.Duration
+	onWait func(wait time.Duration)
 }
 
 func (w *syncWaiter) After(wait time.Duration) <-chan time.Time {
 	w.mutex.Lock()
 	w.waits = append(w.waits, wait)
-	onWait, onRoundEnd, holdFirst := w.onWait, w.onRoundEnd, w.holdFirst
+	onWait := w.onWait
 	w.mutex.Unlock()
 	if onWait != nil {
 		onWait(wait)
-	}
-	if wait == 15*time.Minute {
-		onRoundEnd()
-		return nil
-	}
-	if wait == 30*time.Second && holdFirst {
-		return nil
 	}
 	answered := make(chan time.Time, 1)
 	answered <- time.Time{}
@@ -52,13 +41,7 @@ func (w *syncWaiter) After(wait time.Duration) <-chan time.Time {
 func (w *syncWaiter) pauses() []time.Duration {
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
-	pauses := []time.Duration{}
-	for _, wait := range w.waits {
-		if wait != 15*time.Minute && wait != 30*time.Second {
-			pauses = append(pauses, wait)
-		}
-	}
-	return pauses
+	return slices.Clone(w.waits)
 }
 
 var _ = Describe("The trip sync", func() {
@@ -91,15 +74,11 @@ var _ = Describe("The trip sync", func() {
 	})
 
 	// runRounds runs the sync for this many rounds, moving the clock on a
-	// quarter hour between them.
+	// quarter hour after each, as if the app were opened that often.
 	runRounds := func(rounds int) {
 		for range rounds {
-			roundCtx, cancel := context.WithCancel(ctx)
-			waiter.onRoundEnd = func() {
-				clock.now = clock.now.Add(15 * time.Minute)
-				cancel()
-			}
-			ramTruck.RunTripSync(roundCtx)
+			ramTruck.SyncTripsOnce(ctx)
+			clock.now = clock.now.Add(15 * time.Minute)
 		}
 	}
 
@@ -420,44 +399,71 @@ var _ = Describe("The trip sync", func() {
 					cancel()
 				}
 			}
-			waiter.onRoundEnd = func() {}
 
-			ramTruck.RunTripSync(roundCtx)
+			ramTruck.SyncTripsOnce(roundCtx)
 
 			Expect(ramAPI.askedTrips).To(BeEmpty())
 		})
 	})
 
-	Describe("being nudged by the trips screen", func() {
+	Describe("running only when the app is opened", func() {
 		BeforeEach(func() {
-			waiter.holdFirst = true
 			lastTripIs(205)
 			ramHas(196, 204)
 		})
 
-		It("runs a round when the newest page is opened, once however often it's opened", func() {
+		lastRoundAt := func() time.Time {
+			return progress().LastRoundAt
+		}
+
+		It("asks Ram nothing until the app is opened", func() {
+			roundCtx, cancel := context.WithCancel(ctx)
+			done := make(chan struct{})
+			go func() {
+				ramTruck.RunTripSync(roundCtx)
+				close(done)
+			}()
+
+			Consistently(lastRoundAt, 100*time.Millisecond).Should(BeZero())
+			cancel()
+			Eventually(done).Should(BeClosed())
+			Expect(ramAPI.tripVINs).To(BeEmpty())
+		})
+
+		It("runs one round when the newest page is opened, however often it's opened", func() {
 			_, err := ramTruck.SavedTrips(ctx, 0)
 			Expect(err).NotTo(HaveOccurred())
 			_, err = ramTruck.SavedTrips(ctx, 0)
 			Expect(err).NotTo(HaveOccurred())
+			roundCtx, cancel := context.WithCancel(ctx)
+			done := make(chan struct{})
+			go func() {
+				ramTruck.RunTripSync(roundCtx)
+				close(done)
+			}()
 
-			runRounds(1)
-
+			Eventually(lastRoundAt).ShouldNot(BeZero())
+			cancel()
+			Eventually(done).Should(BeClosed())
 			Expect(ramAPI.tripVINs).To(HaveLen(1))
+			Expect(ramTruck.TripSyncNudged()).To(BeFalse())
 		})
 
-		It("isn't nudged by an older page", func() {
+		It("is asked for when home reads the last trip", func() {
+			_, err := ramTruck.LastTrip(ctx)
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(ramTruck.TripSyncNudged()).To(BeTrue())
+		})
+
+		It("isn't asked for by an older page", func() {
 			_, err := ramTruck.SavedTrips(ctx, 100)
 			Expect(err).NotTo(HaveOccurred())
-			roundCtx, cancel := context.WithCancel(ctx)
-			cancel()
 
-			ramTruck.RunTripSync(roundCtx)
-
-			Expect(ramAPI.tripVINs).To(BeEmpty())
+			Expect(ramTruck.TripSyncNudged()).To(BeFalse())
 		})
 
-		It("isn't nudged while a round runs, or just after one", func() {
+		It("isn't asked for while a round runs, or within two minutes of one", func() {
 			waiter.onWait = func(wait time.Duration) {
 				if wait == 5*time.Second && len(ramAPI.askedTrips) == 0 {
 					page, err := ramTruck.SavedTrips(ctx, 0)
@@ -465,19 +471,18 @@ var _ = Describe("The trip sync", func() {
 					Expect(page.Sync.Running).To(BeTrue())
 				}
 			}
+			ramTruck.SyncTripsOnce(ctx)
+			Expect(ramTruck.TripSyncNudged()).To(BeFalse())
+
+			clock.now = clock.now.Add(time.Minute)
 			_, err := ramTruck.SavedTrips(ctx, 0)
 			Expect(err).NotTo(HaveOccurred())
-			runRounds(1)
-			clock.now = clock.now.Add(-14 * time.Minute)
-			waiter.onWait = nil
+			Expect(ramTruck.TripSyncNudged()).To(BeFalse())
+
+			clock.now = clock.now.Add(2 * time.Minute)
 			_, err = ramTruck.SavedTrips(ctx, 0)
 			Expect(err).NotTo(HaveOccurred())
-			roundCtx, cancel := context.WithCancel(ctx)
-			cancel()
-
-			ramTruck.RunTripSync(roundCtx)
-
-			Expect(ramAPI.tripVINs).To(HaveLen(1))
+			Expect(ramTruck.TripSyncNudged()).To(BeTrue())
 		})
 	})
 

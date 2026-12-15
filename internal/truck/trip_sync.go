@@ -18,9 +18,11 @@ import (
 // by the server in the background, one call at a time with a pause
 // between, slowing down when Ram refuses and stopping the round when it
 // keeps refusing. Opening the trips screen never asks Ram.
+//
+// A round runs only when the app is opened, never on a timer: the parked
+// truck's battery fell from 100% to 65% in five hours while rounds ran
+// every 15 minutes (Dec 15), so nothing asks Ram while nobody looks.
 const (
-	tripSyncEvery      = 15 * time.Minute
-	tripSyncFirstWait  = 30 * time.Second
 	tripNudgeAfter     = 2 * time.Minute
 	tripCallPause      = 5 * time.Second
 	tripCallPauseMost  = 2 * time.Minute
@@ -88,22 +90,19 @@ func (t *Truck) SyncTrips(waiter Waiter, clock uconnect.Clock, logger *slog.Logg
 		nudges: make(chan struct{}, 1), refusals: map[int]int{}}
 }
 
-// RunTripSync runs a round shortly after starting, then every 15 minutes
-// or when the trips screen is opened, until ctx is done.
+// RunTripSync runs a round each time the app asks for one (home or the
+// trips screen opened), until ctx is done.
 func (t *Truck) RunTripSync(ctx context.Context) {
 	if t.tripSync == nil {
 		return
 	}
-	wait := tripSyncFirstWait
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-t.tripSync.waiter.After(wait):
 		case <-t.tripSync.nudges:
 		}
 		t.syncTripsOnce(ctx)
-		wait = tripSyncEvery
 	}
 }
 

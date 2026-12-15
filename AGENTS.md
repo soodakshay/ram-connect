@@ -486,9 +486,12 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 - Ram is never asked in a burst. Trips come only from the server's trip
   sync (`truck/trip_sync.go`): one call at a time, 5 s apart, the pause
   doubling after each refusal (at most 2 minutes), the round ended after
-  three refusals in a row, at most 60 calls a round, a round 30 s after
-  start, then every 15 minutes or when All trips is opened (not within 2
-  minutes of the last). A round reads the last trip, walks down to the
+  three refusals in a row, at most 60 calls a round, a round only
+  when home or All trips is opened (not within 2 minutes of the last),
+  never on a timer, and the app's 5-minute home refresh runs only while
+  the page is visible. Nothing asks Ram while nobody looks: the parked
+  truck's battery fell from 100% to 65% in five hours while trips were
+  synced every 15 minutes (Dec 15). A round reads the last trip, walks down to the
   saved ones (not across a jump of more than 200 numbers, like
   4490001229 after 234), retries trips Ram refused before, then carries on
   back from the top of the saved trips (filling the holes between them)
