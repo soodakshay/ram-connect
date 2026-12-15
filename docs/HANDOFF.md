@@ -1178,8 +1178,21 @@ the pins and the image together if the development machine moves to a newer Go.
   longer reads the truck at its planned minute. Not yet proven that the
   reads were what kept the truck awake: watch the battery over the
   next parked days.
+- Dec 15, 2026: Alexa. The owner's own skill (development mode) locks the
+  truck, stops the engine, and starts it with a spoken voice PIN; no
+  unlock, by the owner's choice. `POST /alexa` is opened to the internet
+  through Tailscale Funnel (port 8443, that path only) and checks
+  Amazon's signature, the skill ID and the timestamp before anything
+  else. Setup is in `deploy/alexa/README.md`; it needs the owner's
+  Amazon developer account, so it isn't switched on yet.
 
 ## Next steps
+
+0. **Switch Alexa on.** Follow `deploy/alexa/README.md`: create the skill
+   in the owner's Amazon developer account, run
+   `terraform/scripts/alexa-funnel.sh`, and set the skill ID and voice
+   PIN in the VM's `compose.env`. Then try lock, stop and start from an
+   Echo; check each shows in Activity as sent by `alexa`.
 
 Feature queue (the owner, Dec 8): one at a time, each its own agent, starting
 after the settings/themes and PIN work lands, in this order:

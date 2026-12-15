@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"ram-connect/internal/alexa"
 	"ram-connect/internal/auth"
 	"ram-connect/internal/config"
 	"ram-connect/internal/receipt"
@@ -77,8 +78,9 @@ func main() {
 	}
 
 	httpServer := &http.Server{
-		Addr:              settings.ListenAddress,
-		Handler:           server.New(ramSession, truckForServer{ramTruck, warmups, receipts}, state, passkeys, web.Files, logger),
+		Addr: settings.ListenAddress,
+		Handler: withAlexa(settings, ramTruck, logger,
+			server.New(ramSession, truckForServer{ramTruck, warmups, receipts}, state, passkeys, web.Files, logger)),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -221,4 +223,27 @@ func openState(settings config.Config, logger *slog.Logger) appState {
 		os.Exit(1)
 	}
 	return postgres
+}
+
+// withAlexa adds the owner's Alexa skill at POST /alexa when
+// RAM_CONNECT_ALEXA_SKILL_ID is set. It's the one path that takes requests
+// without the device cookie: Amazon's signature and the skill ID guard it
+// instead, and it can only lock, stop, or start with the voice PIN.
+func withAlexa(settings config.Config, ramTruck *truck.Truck, logger *slog.Logger, app http.Handler) http.Handler {
+	if settings.AlexaSkillID == "" {
+		return app
+	}
+	skill := alexa.New(alexa.Parts{
+		Truck:      ramTruck,
+		Signatures: alexa.NewSignatureChecker(&http.Client{}, time.Now),
+		SkillID:    settings.AlexaSkillID,
+		StartPIN:   settings.AlexaStartPIN,
+		Now:        time.Now,
+		Logger:     logger,
+	})
+	logger.Info("Alexa can lock the truck and stop the engine", "starts", settings.AlexaStartPIN != "")
+	routes := http.NewServeMux()
+	routes.Handle("POST /alexa", skill)
+	routes.Handle("/", app)
+	return routes
 }

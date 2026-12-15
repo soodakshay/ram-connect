@@ -25,6 +25,8 @@ from a browser on your own network.
 - A PWA with light/dark mode, colour themes, motion and optional command sounds.
 - Touch ID / Face ID approval for commands on a device, with an optional "ask
   before commands" switch.
+- Your own Alexa skill: lock, stop the engine, and start with a spoken voice
+  PIN (no unlock). See `deploy/alexa/README.md`.
 - An optional "ask for the Ram PIN" switch. Lock and Stop engine never ask:
   they only make the truck safer.
 - Single-user, device-cookie authentication. The Ram session and PIN are kept
@@ -127,6 +129,8 @@ Settings come from the environment:
 | `RAM_CONNECT_WARMUP_SENDS` | off | `on`/`true` lets the scheduled warm-up send, not just practise. |
 | `RAM_CONNECT_RECEIPT_READER_URL` | empty | OpenAI-compatible API of the vision model that reads fuel receipts, e.g. LM Studio at `http://10.0.2.2:1234/v1` from the VM. Empty turns receipt scanning off. |
 | `RAM_CONNECT_RECEIPT_READER_MODEL` | `google/gemma-4-12b` | The model that reads them. |
+| `RAM_CONNECT_ALEXA_SKILL_ID` | empty (Alexa off) | Your own Alexa skill's ID; see `deploy/alexa/README.md`. |
+| `RAM_CONNECT_ALEXA_START_PIN` | empty (no voice start) | Four digits spoken to start the truck by voice. Not the Ram PIN. |
 | `RAM_CONNECT_PORT` | `8080` | Host port used by the Docker Compose setup. |
 
 `RAM_CONNECT_PUBLIC_URL` must be an HTTPS origin with a hostname; an IP

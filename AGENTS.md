@@ -75,7 +75,8 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 - Settings come from the environment through `internal/config` (listen
   address, database URL and sealing key, map tile server and User-Agent,
   the public HTTPS origin that enables passkeys, whether the scheduled
-  warm-up may send, and the receipt reader's address and model). `Config`
+  warm-up may send, the receipt reader's address and model, and the
+  Alexa skill ID and voice PIN). `Config`
   prints redacted.
   New settings go there, with a spec.
 - For local runs, `make db` starts a Postgres on `127.0.0.1:5433`
@@ -316,6 +317,30 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   `ram:receipt-used` (`{id}`, after that form saved, so the scan is
   deleted). Nothing is saved from a receipt without the owner's Save.
   `api()` in `app.js` sends a `Blob` body as it is, with its own type.
+
+## Alexa
+
+- The owner's own Alexa skill (`internal/alexa`, `deploy/alexa/`) locks the
+  truck, stops the engine, and starts it with a spoken voice PIN. There is
+  no unlock (the owner's call, Dec 15); never add one. It's a skill in
+  development mode, so only the owner's Amazon account can use it.
+- `POST /alexa` is the one path that takes requests without the device
+  cookie, added in `cmd/ram-connect` only when `RAM_CONNECT_ALEXA_SKILL_ID`
+  is set. It's on the internet through Tailscale Funnel, port 8443, that
+  path only (`terraform/scripts/alexa-funnel.sh`); the rest of the app
+  stays on the tailnet. Every request must pass, before anything else:
+  Amazon's `Signature-256` over the raw body, checked with the
+  certificate at `SignatureCertChainUrl` (https, `s3.amazonaws.com`, port
+  443, path under `/echo.api/` once cleaned; chain to the system roots,
+  valid now, for `echo-api.amazon.com`; fetched without redirects and
+  kept per URL), the skill ID, and a timestamp within 150 s. Anything
+  else is `400`.
+- Lock and Stop engine need no PIN, like in the app. Start needs
+  `RAM_CONNECT_ALEXA_START_PIN` (four digits, not the Ram PIN; empty
+  means Alexa can't start), compared in constant time; three wrong in 15
+  minutes stop voice starts for a while. Commands go out with the saved
+  Ram PIN, sender `alexa`, and aren't tied to Alexa's request: Alexa
+  answers within 6 s, and the command carries on. Never log a voice PIN.
 
 ## Warm-up
 
@@ -632,7 +657,8 @@ design (`docs/design/cute-mockup.html`) and the next steps.
   trademark and isn't copied, unless the owner supplies the official image.
 - Every API endpoint except `POST /api/session` sits behind
   `devices.require`, so it needs the device cookie that signing in hands
-  out. New endpoints do the same.
+  out. New endpoints do the same. The one other way in is `POST /alexa`,
+  guarded by Amazon's signature instead (see Alexa).
 - The server listens on `0.0.0.0:8080` (the owner's call, Dec 8) so other
   devices can reach it. Until `tsnet` exists it speaks plain HTTP and has no
   WhoIs checks; the device cookie is the only guard. From other devices, use
