@@ -1173,7 +1173,9 @@ the pins and the image together if the development machine moves to a newer Go.
   hours, and the trip sync was reading Ram every 15 minutes, up to 60
   calls a round. Trips now sync only when home or All trips is opened,
   and the app's 5-minute refresh skips a hidden page. The warm-up still
-  reads the truck once, at its planned minute. Not yet proven that the
+  doesn't run at all while `RAM_CONNECT_WARMUP_SENDS` is off (it could
+  never start the truck anyway, with no outside temperature), so it no
+  longer reads the truck at its planned minute. Not yet proven that the
   reads were what kept the truck awake: watch the battery over the
   next parked days.
 
