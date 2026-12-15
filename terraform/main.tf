@@ -49,6 +49,32 @@ resource "null_resource" "vm" {
   }
 }
 
+# Starts the VM whenever the host boots (a host crontab @reboot entry).
+resource "null_resource" "autostart" {
+  depends_on = [null_resource.vm]
+
+  triggers = {
+    vm_name = var.vm_name
+    tf_dir  = abspath(path.module)
+    script  = abspath("${local.scripts}/autostart.sh")
+    hash    = filesha256("${local.scripts}/autostart.sh")
+  }
+
+  provisioner "local-exec" {
+    command     = "${self.triggers.script} enable"
+    environment = local.common_env
+  }
+
+  provisioner "local-exec" {
+    when    = destroy
+    command = "${self.triggers.script} disable"
+    environment = {
+      VM_NAME = self.triggers.vm_name
+      TF_DIR  = self.triggers.tf_dir
+    }
+  }
+}
+
 resource "null_resource" "app" {
   depends_on = [null_resource.vm]
 
