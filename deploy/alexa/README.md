@@ -65,6 +65,24 @@ starting by voice for a while. Every command is in Activity, sent by
 - "Alexa, ask my truck to start." Alexa then asks "What's your voice PIN?",
   and you say the four digits.
 
+## Saying it without "ask my truck"
+
+A custom skill always needs its name ("ask my truck to …"). Alexa
+Routines give the shorter phrases. In the Alexa app, go to More → Routines
+→ +. For each phrase, choose When this happens → Voice and type the
+phrase. Then choose Add action → Customized and type the command:
+
+| Say "Alexa, …" | Customized command |
+|---|---|
+| lock my truck | ask my truck to lock |
+| stop my truck | ask my truck to stop the engine |
+| start my truck | ask my truck to start |
+
+Whether Alexa still waits for the voice PIN after a routine starts the
+skill is untested. If it doesn't, say "start my truck with 1234" instead;
+`StartTruckIntent` takes the PIN in the phrase. Don't put the PIN inside
+the routine itself, or anyone near the Echo can start the truck.
+
 The app still needs its Ram PIN saved, since Alexa's commands go out with it.
 
 To close the way in again, run `alexa-funnel.sh off` and empty
