@@ -491,6 +491,13 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 - Every endpoint that needs Ram reports trouble through `writeRamError`, so
   "sign in again" is always `401` with a reason code. The PWA's `api()`
   sends the user to the login page on any 401. Keep it that way.
+- The first check when the app opens (`checkSession`) goes to the login page
+  on any error, not only a 401, and says why there (the owner, Dec 26). Only
+  two cases don't: the server can't be reached but this device has a copy of
+  home (`offline.js` shows it), and a check the phone dropped in the
+  background, which is asked again. The saved Ram session isn't touched, so
+  reopening the app once the trouble clears needs no sign-in. Specs:
+  `scripts/startup.test.mjs` (`make test-web`).
 - Error bodies are `{"error": code, "ramStatus": n}`, with `ramStatus` only
   when Ram answered with an HTTP status; nothing else from an error goes
   to the browser. How Ram failed is sorted in `server/ram_trouble.go`:
@@ -504,7 +511,7 @@ design (`docs/design/cute-mockup.html`) and the next steps.
 - Anything the user did or waited on reports back with `showToast` (a
   popup that fades away: `toast-good`, `toast-problem`, `toast-info`, at
   most three, and it fires `ram:toast`). Inline notices are only for the
-  login page and the loading screen. Every error code the server can send
+  login page. Every error code the server can send
   has a friendly entry in `messages` in `web/app.js`.
 - Anything from the PWA that ends up in a Ram URL is checked first: command
   IDs against `commandIDPattern`, trip numbers parsed as whole numbers

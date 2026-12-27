@@ -191,6 +191,18 @@ function showLogin(reason) {
   show('login');
 }
 
+// showStartupProblem leaves the loading screen for the login page, with what
+// went wrong. A check the phone dropped in the background isn't trouble, so
+// that one is just asked again.
+function showStartupProblem(errorCode) {
+  if (quietErrors.has(errorCode)) {
+    setTimeout(checkSession, firstCheckRetry);
+    return;
+  }
+  setNotice('login-notice', messageFor(errorCode));
+  show('login');
+}
+
 function showHome() {
   byId('greeting').textContent = greetingFor(new Date());
   show('home');
@@ -198,17 +210,12 @@ function showHome() {
 }
 
 // showProblem tells the user about trouble that doesn't need a new sign-in.
-// The loading screen says it in place and tries again, the login page in
-// its notice; everywhere else it's a popup titled with what was being done.
+// The login page says it in its notice; everywhere else it's a popup titled
+// with what was being done.
 function showProblem(errorCode, { title = 'Something went wrong', ramStatus = 0 } = {}) {
-  const quiet = quietErrors.has(errorCode);
+  if (quietErrors.has(errorCode)) return;
   const text = messageFor(errorCode);
-  if (currentScreen === 'loading') {
-    if (!quiet) byId('loading-text').textContent = text;
-    setTimeout(checkSession, firstCheckRetry);
-  } else if (quiet) {
-    return;
-  } else if (currentScreen === 'login') {
+  if (currentScreen === 'login') {
     setNotice('login-notice', text);
   } else {
     showToast(text, { tone: 'problem', title, detail: ramAnswerText(ramStatus) });
@@ -380,6 +387,8 @@ async function readAnswer(response) {
   }
 }
 
+// checkSession decides the first screen. Any error lands on the login page,
+// even when offline.js already put its copy of home up while this was slow.
 async function checkSession() {
   const result = await api('GET', '/api/session');
   if (result.ok) {
@@ -389,7 +398,7 @@ async function checkSession() {
   } else if (unreachableHandled(result.error, false)) {
     return;
   } else if (result.status !== 401) {
-    showProblem(result.error);
+    showStartupProblem(result.error);
   }
 }
 

@@ -122,7 +122,7 @@
 
   function onUnreachable(event) {
     if (currentScreen === 'loading') {
-      // With no copy, the loading screen says so and tries again itself.
+      // With no copy, app.js goes to the login page and says so there.
       if (showCopy()) event.preventDefault();
       return;
     }
@@ -149,6 +149,9 @@
       return;
     }
     leaveOffline();
+    // A failed start already went to the login page; don't pull it away
+    // from someone typing their password.
+    if (currentScreen === 'login') return;
     if (sawLiveTruck) loadTruck();
     else checkSession();
   }

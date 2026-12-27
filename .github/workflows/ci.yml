@@ -40,6 +40,8 @@ jobs:
           for file in web/*.js; do
             node --check "$file"
           done
+      - name: Check which screen the app opens on
+        run: make test-web
 
   terraform:
     runs-on: ubuntu-latest

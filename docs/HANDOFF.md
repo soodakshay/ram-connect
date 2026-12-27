@@ -136,7 +136,8 @@ after sign-in" below). Defaults chosen; easy to change later:
   whenever the app comes back to the foreground. That mints fresh
   credentials when needed, so an expired session is caught there and not
   mid-command. Ram being unreachable is `502 ram_unavailable` and
-  keeps you signed in. If Ram takes the password but refuses access for the
+  keeps you signed in, though when the app is just opening it shows the login
+  page with the reason (Dec 26). If Ram takes the password but refuses access for the
   brand-new session, that's `401 sign_in_incomplete`, never "expired". The
   server logs every Ram refusal (except plain signed-out) with Gigya's reason.
 - **A session is its token plus Gigya's cookies.** The sign-in's cookie jar,

@@ -17,7 +17,7 @@ DEV_ENV := $(HOME)/.config/ram-connect/dev.env
 COMPOSE_ENV := $(HOME)/.config/ram-connect/compose.env
 COMPOSE     := docker compose -f deploy/compose.yaml --env-file $(COMPOSE_ENV)
 
-.PHONY: deps test cover vet db run up down reload clean moved
+.PHONY: deps test test-web cover vet db run up down reload clean moved
 
 ## deps: install ginkgo as a go tool, pull gomega, tidy go.mod
 deps:
@@ -28,6 +28,10 @@ deps:
 ## test: run every suite under internal/ and the web assets with coverage
 test:
 	$(GINKGO) -r --randomize-all --race --cover --coverprofile=coverage.out ./internal/... ./web/...
+
+## test-web: check which screen the app opens on (needs Node)
+test-web:
+	node --test scripts/startup.test.mjs
 
 ## cover: run the tests and fail if coverage is under COVERAGE_MIN
 cover: test
